@@ -1,0 +1,1319 @@
+/* Letter-by-letter recitation player (/quran/<passage>/).
+   Everything is scoped under .qp; colours come from the site theme tokens,
+   with a tajweed palette tuned per theme so each rule colour reads on paper
+   (sepia, light-gray) as well as on the dark theme. The engine
+   (lib/quran/engine.ts) writes the markup for the ayat, the word card and
+   reading mode; the class names below are the ones it uses. */
+
+.qp {
+  --q-ink: var(--fg);
+  --q-dim: color-mix(in oklab, var(--fg) 40%, transparent);
+  --q-mute: var(--muted);
+  --q-on: var(--accent);
+  --q-on-glow: color-mix(in oklab, var(--accent) 45%, transparent);
+  --q-line: var(--border);
+  --q-soft: color-mix(in oklab, var(--fg) 5%, transparent);
+  --q-soft-2: color-mix(in oklab, var(--fg) 9%, transparent);
+  --q-hl: color-mix(in oklab, var(--accent) 14%, transparent);
+  --q-badge-fg: #fff;
+  /* tajweed: madd 2, muttasil/munfasil, at a stop, lazim, ghunna */
+  --q-m2: #a86b00;
+  --q-mm: #6d3fd1;
+  --q-arid: #c2410c;
+  --q-lazim: #be123c;
+  --q-gh: #0f766e;
+  --q-rm-dark: 0;
+  --q-font: var(--font-quran), var(--font-arabic);
+  overflow-x: clip;
+}
+[data-theme='semi-dark'] .qp {
+  --q-m2: #e8c36a;
+  --q-mm: #b79cff;
+  --q-arid: #f0954a;
+  --q-lazim: #f06a7a;
+  --q-gh: #4fd1c5;
+  --q-badge-fg: #14110a;
+  --q-dim: color-mix(in oklab, var(--fg) 45%, transparent);
+  --q-rm-dark: 1;
+}
+.qp *,
+.qp *::before,
+.qp *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+/* The site maps lang="ar" to Amiri; the player needs the mushaf face. */
+.qp [lang='ar'] {
+  font-family: var(--q-font);
+}
+@media (prefers-reduced-motion: reduce) {
+  .qp *,
+  .qp *::before,
+  .qp *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.qp :is(button, select, [role='slider']):focus-visible {
+  outline: 2px solid var(--q-on);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+.qp .q-top {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 16px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.qp .q-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.qp .q-top h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  line-height: 1.15;
+}
+.qp .q-sub {
+  margin: 4px 0 0;
+  color: var(--q-mute);
+  font-size: 14px;
+}
+.qp .q-artitle {
+  font-family: var(--q-font);
+  font-size: clamp(24px, 4vw, 40px);
+  color: var(--q-on);
+  line-height: 1.5;
+  white-space: nowrap;
+  flex: none;
+}
+.qp .q-pick {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.qp .q-pick select {
+  flex: 1 1 150px;
+}
+.qp .q-pick select {
+  max-width: 300px;
+}
+.qp .q-pick .q-tog {
+  flex: none;
+}
+@media (max-width: 640px) {
+  .qp .q-top {
+    padding-top: 14px;
+  }
+  .qp .q-sub {
+    font-size: 12.5px;
+  }
+  .qp .q-pick {
+    flex-wrap: nowrap;
+    margin-top: 8px;
+  }
+  .qp .q-pick select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  /* Reading mode becomes an icon button beside the two pickers. */
+  .qp .q-pick .q-tog {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .qp .q-pick .q-tog span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+.qp .q-pick .q-tog svg {
+  width: 18px;
+  height: 18px;
+}
+.qp select {
+  background: var(--surface);
+  color: var(--q-ink);
+  border: 1px solid var(--q-line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+.qp .q-tog {
+  border: 1px solid var(--q-line);
+  background: var(--surface);
+  color: var(--q-ink);
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qp .q-tog:hover {
+  border-color: var(--q-on);
+}
+.qp .q-tog[aria-pressed='true'] {
+  color: var(--q-on);
+  border-color: var(--q-on);
+  background: var(--accent-soft);
+}
+
+/* ---------- the page of ayat ---------- */
+.qp .q-page {
+  max-width: 1100px;
+  margin: 12px auto 0;
+  padding: 0 16px;
+}
+.qp .q-mushaf {
+  background: var(--surface);
+  border: 1px solid var(--q-line);
+  border-radius: 22px;
+  padding: clamp(22px, 4vw, 48px) clamp(10px, 3vw, 40px) clamp(16px, 3vw, 32px);
+  box-shadow: var(--shadow);
+}
+.qp .q-text {
+  direction: rtl;
+  text-align: center;
+  font-family: var(--q-font);
+  font-size: clamp(28px, 5.2vw, 52px);
+  line-height: 2.5;
+  padding-inline: clamp(4px, 6%, 110px);
+  color: var(--q-ink);
+  transition: opacity 0.3s;
+}
+.qp .q-text[data-q='text']:empty {
+  display: none;
+}
+/* Server-rendered ayat: what shows before the player has laid out its own. */
+.qp .q-fallback {
+  color: var(--q-dim);
+}
+.qp .q-fallback .v {
+  margin: 0;
+}
+.qp .v {
+  margin: 0;
+  padding: 0 0.2em;
+  border-radius: 14px;
+  transition: background 0.4s;
+}
+.qp .ln {
+  display: block;
+  white-space: nowrap;
+}
+.qp .v.cur {
+  background: color-mix(in oklab, var(--q-on) 6%, transparent);
+}
+.qp .vtr {
+  direction: ltr;
+  margin: -0.35rem auto 1.1rem;
+  max-width: 46rem;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--q-mute);
+  text-align: center;
+}
+.qp.q-hide-tr .vtr {
+  display: none;
+}
+.qp .w {
+  white-space: nowrap;
+  display: inline-block;
+  border-radius: 0.25em;
+  padding: 0 0.06em;
+  transition: background 0.25s;
+  position: relative;
+}
+.qp .w.cur {
+  background: color-mix(in oklab, var(--q-on) 9%, transparent);
+}
+.qp .w.sel {
+  background: color-mix(in oklab, var(--q-on) 16%, transparent);
+}
+.qp .ps {
+  font-size: 0.42em;
+  color: var(--q-on);
+  opacity: 0.85;
+  vertical-align: 1.4em;
+  margin: 0 0.05em;
+}
+.qp .c {
+  display: inline-block;
+  position: relative;
+  color: var(--q-dim);
+  cursor: pointer;
+  transition: color 0.25s, text-shadow 0.25s;
+}
+.qp .c > b {
+  display: inline-block;
+  font-weight: 400;
+  transform-origin: 50% 72%;
+  will-change: transform;
+}
+.qp .c.past {
+  color: var(--q-ink);
+}
+.qp .c.sil.past {
+  color: var(--q-mute);
+}
+.qp .c.on {
+  color: var(--q-on);
+  text-shadow: 0 0 0.35em var(--q-on-glow);
+  z-index: 2;
+}
+.qp .hint .c.m {
+  background: linear-gradient(var(--mc), var(--mc)) 50% 94% / 38% 2px no-repeat;
+}
+.qp .c.m {
+  --mc: color-mix(in oklab, var(--q-m2) 70%, transparent);
+}
+.qp .c.m.arid {
+  --mc: color-mix(in oklab, var(--q-arid) 70%, transparent);
+}
+.qp .c.m.lazim {
+  --mc: color-mix(in oklab, var(--q-lazim) 70%, transparent);
+}
+.qp .c.m.mm {
+  --mc: color-mix(in oklab, var(--q-mm) 70%, transparent);
+}
+.qp .c.m.gh {
+  --mc: color-mix(in oklab, var(--q-gh) 70%, transparent);
+}
+.qp .end {
+  font-family: var(--q-font);
+  color: var(--q-on);
+  opacity: 0.8;
+  margin: 0 0.15em;
+  font-size: 0.9em;
+}
+
+/* the madd count badge over a held letter */
+.qp .bd {
+  position: absolute;
+  left: 50%;
+  bottom: 86%;
+  transform: translateX(-50%);
+  direction: ltr;
+  font-family: var(--font-latin);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.qp .bd.show {
+  opacity: 1;
+}
+.qp .bd i {
+  font-style: normal;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.35em;
+  border-radius: 1em;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 1.7vw, 20px);
+  font-weight: 700;
+  color: var(--q-badge-fg);
+  background: var(--bc, var(--q-m2));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  line-height: 1;
+}
+.qp .bd i small {
+  font-size: 0.55em;
+  font-weight: 600;
+  margin-left: 2px;
+  opacity: 0.8;
+}
+.qp .bd u {
+  text-decoration: none;
+  display: flex;
+  gap: 3px;
+}
+.qp .bd u s {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--q-soft-2);
+}
+.qp .bd u s.f {
+  background: var(--bc, var(--q-m2));
+}
+.qp :is(.c, .rl).arid .bd {
+  --bc: var(--q-arid);
+}
+.qp :is(.c, .rl).lazim .bd {
+  --bc: var(--q-lazim);
+}
+.qp :is(.c, .rl).mm .bd {
+  --bc: var(--q-mm);
+}
+.qp :is(.c, .rl).gh .bd {
+  --bc: var(--q-gh);
+}
+.qp .q-strip {
+  direction: ltr;
+  margin-top: 10px;
+  min-height: 28px;
+  text-align: center;
+  color: var(--q-mute);
+  font-size: 14px;
+}
+.qp .q-strip:empty {
+  display: none;
+}
+.qp .q-strip b {
+  color: var(--q-ink);
+  font-weight: 600;
+}
+
+/* ---------- control dock ---------- */
+.qp .q-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  max-width: 1100px;
+  margin: 14px auto 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.qp .q-dock {
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--q-line);
+  border-radius: 18px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+.qp .q-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.qp .q-row:first-child {
+  flex-wrap: nowrap;
+}
+.qp .q-play {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gradient-accent);
+  color: var(--accent-fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  box-shadow: var(--shadow);
+}
+.qp .q-play svg {
+  width: 22px;
+  height: 22px;
+}
+.qp .q-step {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--q-line);
+  background: var(--surface);
+  color: var(--q-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.qp .q-step svg {
+  width: 20px;
+  height: 20px;
+}
+.qp .q-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--q-mute);
+  font-size: 14px;
+  white-space: nowrap;
+  font-family: var(--font-latin);
+}
+.qp .q-prog {
+  flex: 1 1 200px;
+  height: 44px;
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 8px;
+}
+.qp .q-tr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  background: var(--q-soft-2);
+  overflow: hidden;
+}
+.qp .q-fl {
+  height: 100%;
+  width: 0;
+  background: var(--q-on);
+}
+.qp .tk {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-top: -6px;
+  background: color-mix(in oklab, var(--fg) 30%, transparent);
+}
+.qp .tl {
+  position: absolute;
+  top: 0;
+  font-size: 11px;
+  color: var(--q-mute);
+  transform: translateX(-50%);
+  font-family: var(--font-latin);
+}
+.qp .q-ticks.dense .tl {
+  display: none;
+}
+.qp .q-ticks.dense .tk {
+  height: 6px;
+  margin-top: -3px;
+  width: 1px;
+}
+.qp .q-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--q-mute);
+}
+.qp .q-seg {
+  display: inline-flex;
+  background: var(--q-soft);
+  border-radius: 10px;
+  padding: 3px;
+}
+.qp .q-seg button {
+  border: 0;
+  background: none;
+  color: var(--q-mute);
+  font: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+  min-height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.qp .q-seg button[aria-pressed='true'] {
+  background: var(--q-on);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+/* Settings: always shown on a wide screen, folded behind a button on a phone. */
+.qp .q-gear {
+  display: none;
+  flex: none;
+}
+.qp .q-gear svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 760px) {
+  .qp .q-gear {
+    display: inline-flex;
+  }
+  .qp .q-gear span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .qp .q-gear {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .qp .q-settings {
+    display: none;
+    border-top: 1px solid var(--q-line);
+    padding-top: 10px;
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+  .qp .q-settings.open {
+    display: flex;
+  }
+  .qp .q-settings .q-ctl {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .qp .q-settings .q-tog {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+@media (max-width: 480px) {
+  .qp .q-time {
+    display: none;
+  }
+  .qp .q-dock {
+    padding: 8px;
+  }
+  .qp .q-row:first-child {
+    gap: 6px;
+  }
+  .qp .q-step {
+    width: 36px;
+    height: 36px;
+  }
+  .qp .q-play {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ---------- legend ---------- */
+.qp .q-legend {
+  max-width: 1100px;
+  margin: 6px auto 40px;
+  padding: 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  color: var(--q-mute);
+  font-size: 13px;
+}
+.qp .q-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.qp .q-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.qp :is(.q-legend i, .rc, .tag).m2 {
+  --rcol: var(--q-m2);
+}
+.qp :is(.q-legend i, .rc, .tag).mm {
+  --rcol: var(--q-mm);
+}
+.qp :is(.q-legend i, .rc, .tag).arid {
+  --rcol: var(--q-arid);
+}
+.qp :is(.q-legend i, .rc, .tag).lazim {
+  --rcol: var(--q-lazim);
+}
+.qp :is(.q-legend i, .rc, .tag).gh {
+  --rcol: var(--q-gh);
+}
+.qp .q-legend i {
+  background: var(--rcol);
+}
+.qp .q-heat {
+  display: inline-block;
+  width: 96px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, hsl(130 82% 45%), hsl(87 82% 45%), hsl(43 82% 45%), hsl(0 82% 50%));
+}
+.qp .q-legend em {
+  font-style: normal;
+  font-size: 12px;
+}
+.qp .q-tnote {
+  flex-basis: 100%;
+}
+
+/* ---------- word card ---------- */
+.qp .q-card {
+  position: fixed;
+  z-index: 45;
+  width: min(760px, calc(100vw - 20px));
+  background: var(--surface);
+  color: var(--q-ink);
+  border: 1px solid color-mix(in oklab, var(--q-on) 35%, var(--q-line));
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(var(--dy, 6px));
+  transition: opacity 0.16s, transform 0.16s;
+}
+.qp .q-card.open {
+  display: flex;
+}
+.qp .q-card.vis {
+  opacity: 1;
+  transform: none;
+}
+.qp .q-arrow {
+  position: absolute;
+  left: var(--ax, 50%);
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--q-on) 35%, var(--q-line));
+  transform: translateX(-50%) rotate(45deg);
+}
+.qp .q-card.below .q-arrow {
+  top: -8px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.qp .q-card.above .q-arrow {
+  bottom: -8px;
+  border-left: 0;
+  border-top: 0;
+}
+.qp .q-card.sheet .q-arrow {
+  display: none;
+}
+/* On a phone: a sheet docked to the bottom of the screen. */
+.qp .q-card.sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: 100%;
+  max-height: min(78dvh, 640px);
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  transform: translateY(24px);
+}
+.qp .q-card.sheet.vis {
+  transform: none;
+}
+.qp .q-card.sheet::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--q-line);
+  margin: 8px auto 0;
+  flex: none;
+}
+.qp .q-scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.qp .q-card.sheet .q-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
+}
+.qp .q-card.sheet .q-notes {
+  overflow: visible;
+  max-height: none;
+}
+.qp .q-ch {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 52px 8px 18px;
+  flex: none;
+}
+.qp .q-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--q-line);
+  background: var(--q-soft);
+  color: var(--q-mute);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+}
+.qp .q-x:hover {
+  color: var(--q-ink);
+}
+.qp .q-cw {
+  font-family: var(--q-font);
+  font-size: 44px;
+  line-height: 1.7;
+  color: var(--q-on);
+  flex: none;
+}
+.qp .q-ct {
+  font-weight: 650;
+  font-size: 18px;
+}
+.qp .q-cm {
+  opacity: 0.9;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.qp .q-cx {
+  color: var(--q-mute);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.qp .q-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--q-line);
+}
+.qp .rc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--q-soft);
+}
+.qp .rc::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rcol, var(--q-dim));
+}
+.qp .rc.sun,
+.qp .rc.moon {
+  padding-left: 8px;
+}
+.qp .rc.sun::before,
+.qp .rc.moon::before {
+  display: none;
+}
+.qp .ico {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.qp .ico.sun {
+  fill: #e0a21b;
+  stroke: #e0a21b;
+}
+.qp .ico.moon {
+  fill: #6f8fe0;
+}
+.qp .q-sec {
+  padding: 10px 18px 4px;
+}
+.qp .q-lab {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--q-mute);
+  margin-bottom: 6px;
+}
+.qp .q-syl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.qp .sy {
+  direction: ltr;
+  min-width: 56px;
+  padding: 4px 12px 6px;
+  border-radius: 12px;
+  background: var(--q-soft);
+  border: 1px solid transparent;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+.qp .sy .sa {
+  display: block;
+  font-family: var(--q-font);
+  font-size: 24px;
+  line-height: 1.9;
+  direction: rtl;
+}
+.qp .sy .sl {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  font-family: var(--font-latin);
+}
+.qp .sy .sl i {
+  font-style: normal;
+  color: var(--lc, var(--q-m2));
+}
+.qp .sy .sl u {
+  text-decoration: none;
+  color: var(--q-gh);
+}
+.qp .sy .dt {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.qp .sy .dt s {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lc, var(--q-m2));
+}
+.qp .sy.m2 {
+  --lc: var(--q-m2);
+}
+.qp .sy.mm {
+  --lc: var(--q-mm);
+}
+.qp .sy.arid {
+  --lc: var(--q-arid);
+}
+.qp .sy.lazim {
+  --lc: var(--q-lazim);
+}
+.qp .sy:is(.m2, .mm, .arid, .lazim) {
+  border-color: color-mix(in oklab, var(--lc) 45%, transparent);
+}
+.qp .sy.lead {
+  background: none;
+  border: 1px dashed var(--q-line);
+  opacity: 0.75;
+}
+.qp .sy.on,
+.qp .sy.hl {
+  background: var(--q-hl);
+  border-color: var(--q-on);
+}
+.qp .q-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 92px));
+  gap: 6px;
+  justify-content: center;
+}
+.qp .tile {
+  position: relative;
+  padding: 0 0 8px;
+  border-radius: 10px;
+  background: var(--q-soft);
+  border: 1px solid transparent;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+.qp .tile .ico {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 13px;
+  height: 13px;
+}
+.qp .tile .g {
+  font-family: var(--q-font);
+  font-size: clamp(20px, 5.6vw, 30px);
+  line-height: 2.1;
+  display: block;
+}
+.qp .tile .n {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--q-mute);
+  line-height: 1.15;
+  direction: ltr;
+  padding: 0 2px;
+  overflow-wrap: anywhere;
+}
+.qp .tile .s {
+  display: block;
+  font-size: 12px;
+  color: var(--q-on);
+  line-height: 1.3;
+  direction: ltr;
+  font-weight: 600;
+  font-family: var(--font-latin);
+}
+.qp .tile.sil .g {
+  opacity: 0.45;
+}
+.qp .tile.m2 {
+  border-color: color-mix(in oklab, var(--q-m2) 45%, transparent);
+}
+.qp .tile.arid {
+  border-color: color-mix(in oklab, var(--q-arid) 50%, transparent);
+}
+.qp .tile.lazim {
+  border-color: color-mix(in oklab, var(--q-lazim) 55%, transparent);
+}
+.qp .tile.mm {
+  border-color: color-mix(in oklab, var(--q-mm) 55%, transparent);
+}
+.qp .tile.gh {
+  border-color: color-mix(in oklab, var(--q-gh) 50%, transparent);
+}
+.qp .tile.on,
+.qp .tile.hl {
+  background: var(--q-hl);
+  border-color: var(--q-on);
+}
+.qp .q-notes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 4px 14px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  direction: rtl;
+  align-content: start;
+  border-top: 1px solid var(--q-line);
+}
+@media (max-width: 640px) {
+  .qp .q-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qp .q-ch {
+    padding: 8px 52px 8px 14px;
+    gap: 12px;
+  }
+  .qp .q-cw {
+    font-size: 36px;
+  }
+  .qp .q-sec {
+    padding: 8px 12px 4px;
+  }
+  .qp .q-rules {
+    padding: 0 12px 10px;
+  }
+}
+.qp .q-notes li {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 8px;
+  background: var(--q-soft);
+  border-radius: 8px;
+}
+.qp .q-notes li.hl {
+  background: var(--q-hl);
+}
+.qp .vc {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--q-mute);
+  margin-left: 6px;
+}
+.qp .q-notes .lg {
+  font-family: var(--q-font);
+  font-size: 26px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--q-on);
+}
+.qp .q-notes h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.qp .q-notes h4 em {
+  font-style: normal;
+  color: var(--q-mute);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.qp .q-notes p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+.qp .q-notes b {
+  color: var(--q-ink);
+  font-weight: 600;
+}
+.qp .tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 9px;
+  margin-left: 6px;
+  vertical-align: 1px;
+  background: var(--q-soft-2);
+}
+.qp .tag:is(.m2, .mm, .arid, .lazim, .gh) {
+  background: var(--rcol);
+  color: var(--q-badge-fg);
+}
+.qp .q-cb {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--q-line);
+  flex: none;
+}
+.qp .q-cb button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--q-line);
+  background: var(--q-soft);
+  color: var(--q-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.qp .q-cb button:first-child {
+  background: var(--q-on);
+  color: var(--accent-fg);
+  border-color: var(--q-on);
+  font-weight: 600;
+}
+
+/* ---------- reading mode ---------- */
+.qp .q-rm {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  overflow: hidden;
+  background: var(--bg);
+  background-image: radial-gradient(900px 420px at 50% 46%, color-mix(in oklab, var(--q-on) 9%, transparent), transparent 70%);
+  color: var(--q-ink);
+  --fs: clamp(42px, 8.2vw, 104px);
+  --lh: calc(var(--fs) * 1.95);
+  touch-action: none;
+  user-select: none;
+}
+.qp .q-rm.open {
+  display: block;
+}
+.qp .rmx {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--q-line);
+  background: var(--surface);
+  color: var(--q-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.qp .rmx svg {
+  width: 16px;
+  height: 16px;
+}
+.qp .rhead {
+  position: absolute;
+  top: max(26px, calc(env(safe-area-inset-top) + 12px));
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--q-mute);
+  font-size: 13px;
+  pointer-events: none;
+}
+.qp .rhint {
+  position: absolute;
+  top: max(48px, calc(env(safe-area-inset-top) + 34px));
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--q-mute);
+  font-size: 12.5px;
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+.qp .rstage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--lh);
+  margin-top: calc(var(--lh) / -2);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+.qp .rtrack {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  white-space: nowrap;
+  font-family: var(--q-font);
+  font-size: var(--fs);
+  line-height: 1.95;
+  will-change: transform;
+}
+.qp .rw {
+  color: color-mix(in oklab, var(--fg) 38%, transparent);
+  cursor: pointer;
+  transition: color 0.3s, opacity 0.3s;
+}
+.qp .rw.cur {
+  color: color-mix(in oklab, var(--fg) 60%, transparent);
+}
+.qp .rw.cur .p {
+  color: var(--q-ink);
+}
+.qp .rw.cur .on {
+  color: var(--q-on);
+  text-shadow: 0 0 0.3em var(--q-on-glow);
+}
+.qp .rend {
+  color: var(--q-on);
+  opacity: 0.75;
+  font-size: 0.8em;
+}
+.qp .rl {
+  display: inline-block;
+  position: relative;
+}
+.qp .rl > b {
+  display: inline-block;
+  font-weight: 400;
+  transform-origin: 50% 72%;
+  will-change: transform;
+}
+.qp .rl .bd {
+  bottom: 74%;
+  font-size: 16px;
+}
+.qp .rabove {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + var(--lh) / 2 - 4px);
+  transform: translateX(-50%);
+  width: min(820px, 96vw);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.qp .rabove .q-tiles {
+  width: 100%;
+}
+.qp .rbelow {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--lh) / 2 - 14px);
+  transform: translateX(-50%);
+  width: min(760px, 94vw);
+  text-align: center;
+}
+.qp .rtl {
+  font-size: clamp(18px, 2.4vw, 26px);
+  font-weight: 650;
+  color: var(--q-on);
+  letter-spacing: 0.01em;
+}
+.qp .ren,
+.qp .rbn {
+  font-size: clamp(15px, 1.8vw, 19px);
+  margin-top: 2px;
+}
+.qp .rbn {
+  opacity: 0.9;
+}
+.qp .rbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px max(3vw, 14px) max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--bg) 94%, transparent) 22%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 40px;
+  --bf: 17px;
+}
+.qp .rbar .rk {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--q-mute);
+  text-align: center;
+  margin-bottom: 2px;
+}
+.qp .rbar .rte,
+.qp .rbar .rtb {
+  font-size: var(--bf);
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-align: justify;
+  text-wrap: pretty;
+}
+.qp .rbar .rte::before,
+.qp .rbar .rtb::before {
+  display: block;
+  font-size: 11px;
+  color: var(--q-mute);
+  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+  content: attr(data-src);
+}
+@media (max-width: 899px) {
+  .qp .rbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 760px) {
+  .qp .rabove .q-tiles {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .qp .rhead {
+    top: max(72px, calc(env(safe-area-inset-top) + 60px));
+  }
+  .qp .rhint {
+    top: max(94px, calc(env(safe-area-inset-top) + 82px));
+    padding: 0 14px;
+  }
+  .qp .q-rm {
+    --fs: clamp(38px, 12vw, 60px);
+  }
+  .qp .rabove .sy .sa {
+    font-size: 20px;
+  }
+}

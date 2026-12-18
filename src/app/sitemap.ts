@@ -10,6 +10,7 @@ import {
 import { LETTERS } from '@/lib/alphabet';
 import { GRAMMAR_PARTS } from '@/lib/grammar';
 import { siteConfig } from '@/lib/seo';
+import { getQuranIndex } from '@/lib/quran/data';
 
 export const dynamic = 'force-static';
 // Re-read the content from the database at most every 5 minutes.
@@ -17,13 +18,14 @@ export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
-  const [words, surahs, scenarios, roots, basics, hidden] = await Promise.all([
+  const [words, surahs, scenarios, roots, basics, hidden, quran] = await Promise.all([
     getAllWords(),
     getAllSurahs(),
     getAllScenarios(),
     getAllRoots(),
     getBasics(),
     getHidden(),
+    getQuranIndex(),
   ]);
   const now = new Date().toISOString();
 
@@ -41,6 +43,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/search/',
     '/about/',
   ].map((p) => ({ url: base + p, lastModified: now, changeFrequency: 'monthly' as const, priority: p === '/' ? 1.0 : 0.8 }));
+
+  const quranRoutes = quran.passages.map((p) => ({
+    url: `${base}/quran/${p.id}/`,
+    lastModified: now,
+    changeFrequency: 'yearly' as const,
+    priority: 0.7,
+  }));
 
   const letterRoutes = LETTERS.map((l) => ({
     url: `${base}/alphabet/${l.slug}/`,
@@ -100,6 +109,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...quranRoutes,
     ...letterRoutes,
     ...grammarRoutes,
     ...basicsRoutes,

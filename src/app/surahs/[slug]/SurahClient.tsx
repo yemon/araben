@@ -7,6 +7,14 @@ import type { Surah } from '@/types/content';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
 
+// Surahs that also have a letter-by-letter recitation at /quran/<id>/.
+const RECITATION: Record<string, string> = { 'al-fatiha': 'fatiha', 'al-kahf': 'kahf' };
+
+const listenLabel = {
+  en: 'Listen letter by letter, with tajweed',
+  bn: 'হরফে হরফে শুনুন, তাজবীদসহ',
+};
+
 export function SurahClient({ surah }: { surah: Surah }) {
   const t = useT();
 
@@ -36,6 +44,15 @@ export function SurahClient({ surah }: { surah: Surah }) {
             {surah.arabicName}
           </ArabicText>
         </div>
+      )}
+
+      {RECITATION[surah.slug] && (
+        <Link
+          href={`/quran/${RECITATION[surah.slug]}/`}
+          className="chip chip-accent mb-8 !px-4 !py-2 !text-sm no-underline"
+        >
+          ▶ {t(listenLabel)}
+        </Link>
       )}
 
       <div className="space-y-10">
