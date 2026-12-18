@@ -18,7 +18,6 @@
 /* ------------------------------------------------------------------
    Themes — accent (teal, learning/progress) + accent-2 (amber, cultural warmth)
 ------------------------------------------------------------------ */
-:root,
 [data-theme='light-gray'] {
   --bg: #eef1f4;
   --bg-2: #e6ebef;
@@ -81,6 +80,8 @@
   --gradient-accent-2: linear-gradient(135deg, #c97b1b 0%, #f0b365 100%);
 }
 
+/* Sepia is the default: also applies before the theme script has run. */
+:root,
 [data-theme='sepia'] {
   --bg: #f0e3c6;
   --bg-2: #ead9b6;

@@ -6,6 +6,9 @@ import { dict } from '@/lib/i18n/dict';
 
 type Theme = 'light-gray' | 'semi-dark' | 'sepia';
 
+// What a visitor sees until they pick a theme themselves.
+const DEFAULT_THEME: Theme = 'sepia';
+
 function SunIcon() {
   return (
     <svg
@@ -61,7 +64,7 @@ function BookIcon() {
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('light-gray');
+  const [theme, setTheme] = useState<Theme>(DEFAULT_THEME);
   const t = useT();
 
   useEffect(() => {
@@ -69,7 +72,7 @@ export function ThemeToggle() {
     const initial =
       stored && ['light-gray', 'semi-dark', 'sepia'].includes(stored)
         ? stored
-        : 'light-gray';
+        : DEFAULT_THEME;
     setTheme(initial);
     document.documentElement.setAttribute('data-theme', initial);
   }, []);
@@ -120,10 +123,8 @@ export const themeInitScript = `
 (function(){
   try {
     var t = localStorage.getItem('theme');
-    if (!['light-gray','semi-dark','sepia'].includes(t)) {
-      var prefers = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      t = prefers ? 'semi-dark' : 'light-gray';
-    }
+    // Sepia until the visitor picks a theme (kept in localStorage).
+    if (!['light-gray','semi-dark','sepia'].includes(t)) t = 'sepia';
     document.documentElement.setAttribute('data-theme', t);
   } catch(e) {}
 })();

@@ -56,10 +56,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#eef1f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#1c2027' },
-  ],
+  // The default sepia theme's background (see ThemeToggle).
+  themeColor: '#f0e3c6',
   width: 'device-width',
   initialScale: 1,
 };
