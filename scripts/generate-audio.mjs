@@ -1,124 +1,128 @@
 #!/usr/bin/env node
-// Generates MP3 pronunciations for a curated set of Arabic words via Eleven Labs.
+// Generates MP3 pronunciations of the basics words with ElevenLabs.
 //
-// Usage:
-//   1. Copy .env.example to .env.local and set ELEVENLABS_API_KEY.
-//   2. `npm run audio` — writes MP3s to public/audio and updates content/audio-manifest.json.
-//   3. Re-run any time; already-generated words are skipped.
+//   npm run audio                 generate every basics word that has no audio yet
+//   npm run audio -- --dry-run    list what would be generated and the credit cost
 //
-// Selection strategy:
-//   Conversation-first — greetings + essential verbs + question words + common nouns +
-//   particles + numbers + pronouns from Part 2, capped at AUDIO_BATCH_SIZE (default 100).
-//   You can widen it by bumping the env var, or by adding more categories in
-//   CONVERSATION_CATEGORIES.
+// Words come from the database (the same rows the site shows), in the order
+// of the basics categories. Files go to public/audio/<slug>.mp3 and the
+// slug → file map to content/audio-manifest.json, which lib/content.ts reads.
+// Both are committed, so a deploy carries them to the server.
+//
+// Re-run any time: words that already have a file and a manifest entry are
+// skipped, so only new words cost credits.
+//
+// Settings (.env or .env.local):
+//   ELEVENLABS_API_KEY (or ELEVEN_LABS_API_KEY)  required
+//   ELEVENLABS_VOICE_ID   default Rachel, 21m00Tcm4TlvDq8ikWAM
+//   ELEVENLABS_MODEL_ID   default eleven_multilingual_v2 (1 credit per character)
+//   AUDIO_BATCH_SIZE      optional cap on how many words to generate this run
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PrismaClient } from '@prisma/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-// Best-effort .env.local loader (no dep required).
 loadDotEnv(path.join(ROOT, '.env.local'));
 loadDotEnv(path.join(ROOT, '.env'));
 
-const API_KEY = process.env.ELEVENLABS_API_KEY;
+const DRY_RUN = process.argv.includes('--dry-run');
+const API_KEY = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY;
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM';
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2';
-const BATCH = Number(process.env.AUDIO_BATCH_SIZE || 100);
+const BATCH = Number(process.env.AUDIO_BATCH_SIZE) || Infinity;
 
-if (!API_KEY) {
-  console.error(
-    'Missing ELEVENLABS_API_KEY. Copy .env.example to .env.local and add your key.'
-  );
+if (!API_KEY && !DRY_RUN) {
+  console.error('Missing ELEVENLABS_API_KEY (or ELEVEN_LABS_API_KEY) in .env or .env.local.');
   process.exit(1);
 }
 
-const CONTENT = path.join(ROOT, 'content');
 const AUDIO_DIR = path.join(ROOT, 'public', 'audio');
-fs.mkdirSync(AUDIO_DIR, { recursive: true });
-
-const words = JSON.parse(fs.readFileSync(path.join(CONTENT, 'words.json'), 'utf8'));
-const basics = JSON.parse(fs.readFileSync(path.join(CONTENT, 'basics.json'), 'utf8'));
-
-// Categories that map to spoken conversation, in priority order.
-const CONVERSATION_CATEGORIES = [
-  'greetings',
-  'pronouns',
-  'question-words',
-  'verbs',
-  'nouns',
-  'particles',
-  'numbers',
-  'adjectives',
-  'survival',
-];
-
-// Build the ordered word slug list from Part 2 categories, deduped.
-const seen = new Set();
-const queue = [];
-for (const catSlug of CONVERSATION_CATEGORIES) {
-  const cat = basics.categories.find((c) => c.slug === catSlug);
-  if (!cat) continue;
-  for (const slug of cat.wordSlugs) {
-    if (seen.has(slug)) continue;
-    seen.add(slug);
-    queue.push(slug);
-  }
-}
-
-// Load existing manifest to skip already-generated audio.
-const manifestPath = path.join(CONTENT, 'audio-manifest.json');
+const manifestPath = path.join(ROOT, 'content', 'audio-manifest.json');
 const manifest = fs.existsSync(manifestPath)
   ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   : {};
 
-const wordBySlug = new Map(words.map((w) => [w.slug, w]));
+// Every word in every basics category, in page order, each once.
+const prisma = new PrismaClient();
+const categories = await prisma.basicsCategory.findMany({
+  orderBy: { position: 'asc' },
+  include: {
+    words: {
+      orderBy: { position: 'asc' },
+      include: { word: { select: { slug: true, arabic: true } } },
+    },
+  },
+});
+await prisma.$disconnect();
 
-const target = queue.slice(0, BATCH);
-console.log(
-  `Planning ${target.length} pronunciations (voice=${VOICE_ID}, model=${MODEL_ID}).`
-);
-let done = 0;
-let skipped = 0;
-let failed = 0;
-
-for (const slug of target) {
-  const word = wordBySlug.get(slug);
-  if (!word) {
-    console.warn(`  ! ${slug} — not found in words.json`);
-    failed++;
-    continue;
-  }
-  const filename = `${slug}.mp3`;
-  const outPath = path.join(AUDIO_DIR, filename);
-  if (fs.existsSync(outPath) && manifest[slug]) {
-    skipped++;
-    continue;
-  }
-  try {
-    const mp3 = await ttsRequest(word.arabic);
-    fs.writeFileSync(outPath, Buffer.from(mp3));
-    manifest[slug] = filename;
-    done++;
-    console.log(`  ✓ ${slug} — ${word.arabic}`);
-    // Polite throttle so we don't spike the free tier
-    await sleep(400);
-  } catch (err) {
-    failed++;
-    console.error(`  ✗ ${slug} — ${err.message}`);
+const seen = new Set();
+const all = [];
+for (const cat of categories) {
+  for (const { word } of cat.words) {
+    if (seen.has(word.slug)) continue;
+    seen.add(word.slug);
+    all.push(word);
   }
 }
 
-fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+const hasFile = (slug) =>
+  manifest[slug] && fs.existsSync(path.join(AUDIO_DIR, manifest[slug]));
+const todo = all.filter((w) => !hasFile(w.slug)).slice(0, BATCH);
+const chars = todo.reduce((n, w) => n + w.arabic.length, 0);
 
 console.log(
-  `\nDone. Generated: ${done}, skipped (already had): ${skipped}, failed: ${failed}.`
+  `${all.length} basics words in ${categories.length} categories; ` +
+    `${all.length - all.filter((w) => !hasFile(w.slug)).length} already have audio.`
 );
-console.log(`Manifest: content/audio-manifest.json`);
+console.log(
+  `To generate: ${todo.length} words, ${chars} characters ` +
+    `(about ${chars} credits on ${MODEL_ID}). Voice ${VOICE_ID}.`
+);
+
+if (DRY_RUN) {
+  for (const w of todo) console.log(`  ${w.slug}  ${w.arabic}`);
+  process.exit(0);
+}
+
+fs.mkdirSync(AUDIO_DIR, { recursive: true });
+let done = 0;
+let failed = 0;
+
+for (const w of todo) {
+  const filename = `${w.slug}.mp3`;
+  try {
+    const mp3 = await ttsRequest(w.arabic);
+    fs.writeFileSync(path.join(AUDIO_DIR, filename), Buffer.from(mp3));
+    manifest[w.slug] = filename;
+    done++;
+    console.log(`  ✓ ${w.slug}  ${w.arabic}`);
+    // Save as we go, so a stopped run keeps what it paid for.
+    writeManifest();
+    await sleep(300);
+  } catch (err) {
+    failed++;
+    console.error(`  ✗ ${w.slug}  ${err.message}`);
+    // A bad key or an empty balance fails every word the same way: stop.
+    if (/HTTP (401|402|403)|quota/i.test(err.message)) break;
+  }
+}
+
+writeManifest();
+console.log(`\nDone. Generated ${done}, failed ${failed}. Manifest: content/audio-manifest.json`);
+if (failed) process.exitCode = 1;
 
 // ------------------------------------------------------------------
+
+function writeManifest() {
+  const sorted = Object.fromEntries(
+    Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b))
+  );
+  fs.writeFileSync(manifestPath, JSON.stringify(sorted, null, 2) + '\n');
+}
 
 async function ttsRequest(text) {
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}?output_format=mp3_44100_128`;
@@ -132,6 +136,7 @@ async function ttsRequest(text) {
     body: JSON.stringify({
       text,
       model_id: MODEL_ID,
+      language_code: 'ar',
       voice_settings: { stability: 0.5, similarity_boost: 0.7, style: 0.0, use_speaker_boost: true },
     }),
   });
@@ -139,8 +144,7 @@ async function ttsRequest(text) {
     const body = await res.text().catch(() => '');
     throw new Error(`HTTP ${res.status} ${res.statusText} ${body.slice(0, 200)}`);
   }
-  const buf = await res.arrayBuffer();
-  return buf;
+  return res.arrayBuffer();
 }
 
 function sleep(ms) {
@@ -150,8 +154,8 @@ function sleep(ms) {
 function loadDotEnv(file) {
   if (!fs.existsSync(file)) return;
   const raw = fs.readFileSync(file, 'utf8');
-  for (const line of raw.split('\n')) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+  for (const line of raw.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
     if (!m) continue;
     const [, k, v] = m;
     const value = v.replace(/^['"]|['"]$/g, '');

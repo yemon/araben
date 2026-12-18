@@ -295,16 +295,21 @@ export async function getRelatedWords(word: Word, limit = 8): Promise<Word[]> {
 
 // Audio files aren't content rows: the manifest maps word slugs to files in
 // public/audio, written by scripts/generate-audio.mjs.
-let _audioManifest: Record<string, string> | null = null;
+// Re-read when the file changes, so a new run of the script shows up
+// without restarting the server.
+let _audioManifest: { mtimeMs: number; map: Record<string, string> } | null = null;
 export function getAudioManifest(): Record<string, string> {
-  if (_audioManifest) return _audioManifest;
   const p = path.join(contentDir, 'audio-manifest.json');
-  if (!fs.existsSync(p)) {
-    _audioManifest = {};
-    return _audioManifest;
+  let mtimeMs: number;
+  try {
+    mtimeMs = fs.statSync(p).mtimeMs;
+  } catch {
+    return {};
   }
-  _audioManifest = JSON.parse(fs.readFileSync(p, 'utf8'));
-  return _audioManifest!;
+  if (_audioManifest?.mtimeMs !== mtimeMs) {
+    _audioManifest = { mtimeMs, map: JSON.parse(fs.readFileSync(p, 'utf8')) };
+  }
+  return _audioManifest.map;
 }
 
 export function hasAudio(slug: string): boolean {

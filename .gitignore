@@ -7,7 +7,7 @@ out/
 *.log
 .DS_Store
 Thumbs.db
-public/audio/
+# Generated pronunciations (public/audio) are committed so a deploy carries them.
 
 # TypeScript incremental build cache
 *.tsbuildinfo
