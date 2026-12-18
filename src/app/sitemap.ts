@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/basics/',
     '/scenarios/',
     '/surahs/',
+    '/quran/',
     '/roots/',
     '/hidden/',
     '/search/',

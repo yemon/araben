@@ -41,6 +41,7 @@ export function Nav() {
     { href: '/basics/', label: t(dict.nav.basics), hint: t(dict.navHint.basics) },
     { href: '/scenarios/', label: t(dict.nav.scenarios), hint: t(dict.navHint.scenarios) },
     { href: '/surahs/', label: t(dict.nav.surahs), hint: t(dict.navHint.surahs) },
+    { href: '/quran/', label: t(dict.nav.quran), hint: t(dict.navHint.quran) },
     { href: '/roots/', label: t(dict.nav.roots), hint: t(dict.navHint.roots) },
     { href: '/hidden/', label: t(dict.nav.hidden), hint: t(dict.navHint.hidden) },
     { href: '/search/', label: t(dict.nav.search), hint: t(dict.navHint.search) },

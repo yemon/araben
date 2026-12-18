@@ -4,6 +4,7 @@ export const primaryNav = [
   { href: '/basics/', label: 'Basics', hint: 'Words & patterns' },
   { href: '/scenarios/', label: 'Scenarios', hint: '12 real-life dialogues' },
   { href: '/surahs/', label: 'Surahs', hint: 'Word-by-word' },
+  { href: '/quran/', label: 'Recitation', hint: 'Quran letter by letter' },
   { href: '/roots/', label: 'Roots', hint: 'Word families' },
   { href: '/hidden/', label: 'Hidden in Bangla', hint: 'Arabic you already know' },
   { href: '/search/', label: 'Search', hint: 'Find any word' },
