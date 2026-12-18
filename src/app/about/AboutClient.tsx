@@ -4,7 +4,7 @@ import { PageIntro } from '@/components/PageIntro';
 import { useT } from '@/lib/i18n/t';
 
 const ABOUT = {
-  title: { bn: 'পরিচিতি', en: 'About araben.study' },
+  title: { bn: 'পরিচিতি', en: 'About araben.tech' },
   intro: {
     bn:
       'বাংলাভাষী শিক্ষার্থীর জন্য একটি শান্ত, নিজে থেকে চলার আরবি গাইড। সবকিছু বিনামূল্যে, সম্পূর্ণ স্ট্যাটিক, একবার লোড হলে অফলাইনেও চলে। কোনো ডাটাবেস নেই, লগইন নেই, ট্র্যাকিং নেই। তোমার নির্বাচিত থিম ছাড়া কিছুই সংরক্ষিত হয় না।',

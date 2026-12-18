@@ -49,7 +49,7 @@ function Sidebar({ email, name, onNavigate }: { email: string; name: string | nu
         <LogoMark />
         <span className="leading-tight">
           <span className="block font-serif text-lg font-semibold text-fg">
-            araben<span className="text-accent">.study</span>
+            araben<span className="text-accent">.tech</span>
           </span>
           <span className="block text-xs font-medium uppercase tracking-wider text-muted">Admin</span>
         </span>

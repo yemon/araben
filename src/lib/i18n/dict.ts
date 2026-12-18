@@ -11,8 +11,8 @@ export const dict = {
       en: 'A calm, self-paced guide to Arabic for Bangla and English speakers — conversation, short surahs, and the root system that powers the language.',
     },
     title: {
-      bn: 'আরাবেন.স্টাডি — বাংলায় আরবি শেখো',
-      en: 'araben.study — Learn Arabic for Bangla & English speakers',
+      bn: 'আরাবেন.টেক — বাংলায় আরবি শেখো',
+      en: 'araben.tech — Learn Arabic for Bangla & English speakers',
     },
     shortTagline: {
       bn: 'শব্দে শব্দে আরবি চেনো।',
@@ -353,8 +353,8 @@ export const dict = {
         'Typeset in Amiri (Arabic), Anek Bangla, Inter, and Playfair Display. Three reading modes.',
     },
     copyright: {
-      bn: (y: number) => `© ${y} araben.study — কন্টেন্ট শেয়ার করতে স্বাধীন।`,
-      en: (y: number) => `© ${y} araben.study — content free to share.`,
+      bn: (y: number) => `© ${y} araben.tech — কন্টেন্ট শেয়ার করতে স্বাধীন।`,
+      en: (y: number) => `© ${y} araben.tech — content free to share.`,
     },
     privacy: {
       bn: 'স্ট্যাটিক সাইট — কোনো ট্র্যাকিং নেই, তোমার নির্বাচিত থিম ছাড়া কিছু সংরক্ষিত হয় না।',

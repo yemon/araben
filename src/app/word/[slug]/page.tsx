@@ -72,7 +72,7 @@ export default async function WordPage(props: { params: Promise<{ slug: string }
     inLanguage: 'ar',
     inDefinedTermSet: {
       '@type': 'DefinedTermSet',
-      name: 'araben.study Arabic vocabulary',
+      name: 'araben.tech Arabic vocabulary',
       url: `${siteConfig.url}/`,
     },
     ...(audio && {

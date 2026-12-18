@@ -6,8 +6,9 @@ export const dynamic = 'force-static';
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: '*', allow: '/' }],
+    // The admin panel and the APIs have nothing to index.
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin/', '/api/'] }],
     sitemap: `${siteConfig.url}/sitemap.xml`,
-    host: siteConfig.url,
+    host: new URL(siteConfig.url).host,
   };
 }

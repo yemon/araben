@@ -64,8 +64,9 @@ export function Nav() {
           className="flex items-center gap-2.5 font-semibold text-lg no-underline text-fg"
         >
           <LogoMark />
-          <span className="hidden xs:inline">
-            araben<span className="text-accent">.study</span>
+          {/* Only while the links are folded into the menu: beside them there's no room. */}
+          <span className="lg:hidden">
+            araben<span className="text-accent">.tech</span>
           </span>
         </Link>
 

@@ -43,7 +43,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
             </span>
           </span>
           <h1 className="mt-4 font-serif text-2xl font-semibold text-fg">
-            araben<span className="text-accent">.study</span> admin
+            araben<span className="text-accent">.tech</span> admin
           </h1>
           <p className="mt-1 text-sm text-muted">Sign in to manage the content.</p>
         </div>

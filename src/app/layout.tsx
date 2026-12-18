@@ -16,23 +16,43 @@ export const metadata: Metadata = {
   },
   description: siteConfig.tagline,
   applicationName: siteConfig.name,
-  authors: [{ name: 'araben.study' }],
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
+  category: 'education',
   generator: 'Next.js',
   keywords: siteConfig.keywords,
+  // No canonical here: children would inherit it and point at the home page.
+  // Each page sets its own through pageMetadata().
+  // favicon.ico, icon.svg and apple-icon.png in this folder, and
+  // manifest.ts, are picked up by Next.js on their own.
+  appleWebApp: { title: siteConfig.name, statusBarStyle: 'default' },
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
     title: siteConfig.title,
     description: siteConfig.tagline,
     url: siteConfig.url,
     siteName: siteConfig.name,
     locale: siteConfig.locale,
+    alternateLocale: [siteConfig.alternateLocale],
     type: 'website',
+    images: [siteConfig.ogImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: siteConfig.title,
     description: siteConfig.tagline,
+    images: [siteConfig.ogImage],
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large' },
+  },
+  // Google Search Console: put the token from the "HTML tag" method in .env.
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 export const viewport: Viewport = {
@@ -45,18 +65,38 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const orgId = `${siteConfig.url}/#organization`;
   const siteLd = {
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: siteConfig.name,
-    url: siteConfig.url,
-    description: siteConfig.tagline,
-    inLanguage: ['bn', 'en', 'ar'],
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${siteConfig.url}/search/?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
+    '@graph': [
+      {
+        '@type': 'EducationalOrganization',
+        '@id': orgId,
+        name: siteConfig.name,
+        url: siteConfig.url,
+        description: siteConfig.tagline,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${siteConfig.url}/icon-512.png`,
+          width: 512,
+          height: 512,
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${siteConfig.url}/#website`,
+        name: siteConfig.name,
+        url: siteConfig.url,
+        description: siteConfig.tagline,
+        inLanguage: ['bn', 'en', 'ar'],
+        publisher: { '@id': orgId },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteConfig.url}/search/?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
   };
 
   return (

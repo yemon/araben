@@ -1,3 +1,13 @@
+import type { Metadata } from 'next';
+
+// The player page is a client component, so its metadata lives here. Each
+// word's player is a thin page: search engines should follow it but index
+// the word list (/practice/trace/) instead.
+export const metadata: Metadata = {
+  title: 'Trace an Arabic word',
+  robots: { index: false, follow: true },
+};
+
 /**
  * The frame the trace player expects to be inside — kids-hub's
  * trace/[slug]/layout.jsx. The player's markup assumes this `max-w-7xl`

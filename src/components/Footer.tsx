@@ -31,7 +31,7 @@ export function Footer() {
               </span>
             </span>
             <span className="font-serif text-lg font-semibold">
-              araben<span className="text-accent">.study</span>
+              araben<span className="text-accent">.tech</span>
             </span>
           </div>
           <p className="text-muted leading-relaxed">{t(dict.footer.tagline)}</p>

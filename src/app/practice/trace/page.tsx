@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import TraceGameList from '@/components/trace/TraceGameList';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Arabic Trace Game',
-  description: 'Practice writing Arabic words by tracing them. Pick a word and follow the stroke paths.',
-};
+  description:
+    'Practice writing Arabic words by tracing them, letter by letter and right to left. Pick a word and follow the numbered stroke paths.',
+  path: '/practice/trace/',
+  extraKeywords: ['Arabic handwriting', 'trace Arabic letters', 'আরবি লেখা অনুশীলন'],
+});
 
 export default function TraceListPage() {
   return (

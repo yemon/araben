@@ -17,3 +17,11 @@ public/audio/
 /uploads/**
 !/uploads/**/
 !/uploads/**/.gitkeep
+
+# Server credentials: never commit
+vps.txt
+
+# Local DB dump (has the admin password hash) and the source copies of the
+# scenario videos, which live in uploads/: never commit or serve them.
+/public/araben.sql
+/public/videos/
