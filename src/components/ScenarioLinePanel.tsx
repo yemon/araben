@@ -94,7 +94,7 @@ export function ScenarioLinePanel({
   return (
     // On wide screens the panel takes its height from the video beside it
     // (absolute fill), and scrolls inside; stacked, it gets its own height.
-    <aside className={`relative min-h-[18rem] lg:min-h-0 ${className}`}>
+    <aside className={`relative min-h-[14rem] lg:min-h-0 ${className}`}>
       <div className="flex h-full max-h-[30rem] flex-col rounded-2xl border border-border bg-surface-2 lg:absolute lg:inset-0 lg:max-h-none">
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
           {synced ? (

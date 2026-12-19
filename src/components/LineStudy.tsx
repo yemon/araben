@@ -6,19 +6,18 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import { useT } from '@/lib/i18n/t';
 
 /**
- * A dialogue line word by word: each word with its meaning, part of speech
- * and role in the sentence. Below it, when the line has one, a drill: swap
- * one word for another and see the new sentence and its meaning.
+ * One dialogue line word by word — meaning, part of speech, role — as a
+ * compact strip, plus a swap-a-word drill when the line has one. Sits inside
+ * the video card (ScenarioVideos), following the line being played; without
+ * a video it gets a small row of line numbers to pick from.
  *
- * Follows the line being played (ScenarioVideos reports it); the numbers on
- * top pick any line, including on scenarios without a video.
+ * On a phone the word cards scroll sideways instead of wrapping, so the strip
+ * stays one card tall.
  */
 
 const L = {
-  title: { en: 'Word by word', bn: 'শব্দে শব্দে' },
   line: { en: 'Line', bn: 'লাইন' },
-  drill: { en: 'Make your own sentence', bn: 'নিজে বাক্য বানাও' },
-  drillHint: { en: 'Swap the highlighted word:', bn: 'রঙিন শব্দটা বদলে দেখো:' },
+  drill: { en: 'Make your own:', bn: 'নিজে বানাও:' },
 };
 
 const POS: Record<WordPos, { en: string; bn: string; hue: number }> = {
@@ -46,25 +45,23 @@ const FN: Record<WordFn, { en: string; bn: string }> = {
 
 // A tint that reads on every theme: the hue mixed into the card's own colour.
 const tint = (hue: number, pct: number) => `color-mix(in oklab, hsl(${hue} 70% 50%) ${pct}%, var(--surface))`;
-
 const strip = (w: string) => w.replace(/[،.؟!?,:؛]/g, '');
 
 export function LineStudy({
-  turns,
-  current,
-  onSelect,
+  turn,
+  picker,
 }: {
-  turns: DialogueTurn[];
-  current: number;
-  onSelect: (i: number) => void;
+  turn: DialogueTurn | undefined;
+  // Without a video: the lines to choose from.
+  picker?: { turns: DialogueTurn[]; current: number; onSelect: (i: number) => void };
 }) {
   const t = useT();
   const { lang } = useLang();
-  const turn = turns[current];
+  const bnCls = lang === 'en' ? '' : 'bn';
   const study = turn?.study;
 
   const [pick, setPick] = useState(0);
-  useEffect(() => setPick(0), [current]);
+  useEffect(() => setPick(0), [turn?.arabic]);
 
   // The line with the drill's word swapped in; the slot keeps its punctuation.
   const drilled = useMemo(() => {
@@ -72,93 +69,83 @@ export function LineStudy({
     if (!turn || !d) return null;
     const opt = d.options[pick] ?? d.options[0];
     const parts = turn.arabic.normalize('NFC').trim().split(/\s+/);
-    const before = parts.slice(0, d.slot).join(' ');
     const slot = parts[d.slot] ?? '';
-    const core = strip(slot);
-    const after = parts.slice(d.slot + 1).join(' ');
     return {
-      before,
-      word: slot.replace(core, opt.arabic),
-      after,
+      before: parts.slice(0, d.slot).join(' '),
+      word: opt.arabic,
+      // Punctuation after the word stays outside its highlight.
+      punct: slot.replace(strip(slot), ''),
+      after: parts.slice(d.slot + 1).join(' '),
       transliteration: d.transliteration.replace('{}', opt.transliteration),
       english: d.english.replace('{}', opt.english),
       bangla: d.bangla.replace('{}', opt.bangla),
     };
   }, [turn, study, pick]);
 
-  if (!turns.some((x) => x.study)) return null;
-
+  if (!study && !picker) return null;
   const meaning = (x: { english: string; bangla: string }) => (lang === 'en' ? x.english : x.bangla);
   const other = (x: { english: string; bangla: string }) => (lang === 'en' ? x.bangla : x.english);
 
   return (
-    <section className="mt-8 card p-4 sm:p-6" aria-label={t(L.title)}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="chip chip-warm">◆ {t(L.title)}</div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t(L.line)}>
-          {turns.map((x, i) => (
+    <div>
+      {picker && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t(L.line)}>
+          {picker.turns.map((x, i) => (
             <button
               key={i}
               type="button"
-              onClick={() => onSelect(i)}
-              aria-pressed={i === current}
+              onClick={() => picker.onSelect(i)}
+              aria-pressed={i === picker.current}
               aria-label={`${t(L.line)} ${i + 1}`}
               disabled={!x.study}
-              className={`h-8 min-w-8 rounded-full px-2 text-sm font-semibold tabular-nums transition-colors disabled:opacity-35 ${
-                i === current ? 'bg-accent text-accent-fg' :'bg-surface text-fg-2 hover:text-fg'
+              className={`h-7 min-w-7 rounded-full px-2 text-xs font-semibold tabular-nums transition-colors disabled:opacity-35 ${
+                i === picker.current ? 'bg-accent text-accent-fg' : 'bg-surface text-fg-2 hover:text-fg'
               }`}
             >
               {i + 1}
             </button>
           ))}
         </div>
-      </div>
+      )}
 
-      {turn && study ? (
+      {study && (
         <>
-          <div className="mt-5 text-center">
-            <span className="text-xs font-semibold uppercase tracking-wider text-accent">{turn.speaker}</span>
-            <p className="ar text-fg" lang="ar" style={{ fontSize: '1.6rem', lineHeight: 1.6 }}>
-              {turn.arabic}
-            </p>
-            <p className={`text-sm text-fg-2 ${lang === 'en' ? '' : 'bn'}`}>{meaning(turn)}</p>
-          </div>
-
-          {/* Reading order is right to left, so the grid is too. */}
-          <ol dir="rtl" className="mt-5 flex flex-wrap justify-center gap-2.5">
+          {/* Right to left, like the line. Phones scroll sideways. */}
+          <ol
+            dir="rtl"
+            className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+          >
             {study.words.map((w, i) => {
               const pos = POS[w.pos];
               return (
                 <li
                   key={i}
-                  className="flex w-[calc(50%-0.35rem)] flex-col items-center rounded-xl border px-2.5 pb-2.5 pt-2 text-center sm:w-44"
-                  style={{ background: tint(pos.hue, 9), borderColor: tint(pos.hue, 30) }}
+                  title={w.note ? t(w.note) : undefined}
+                  className="flex w-[7.75rem] shrink-0 snap-start flex-col items-center rounded-xl border px-2 pb-2 pt-1 text-center"
+                  style={{ background: tint(pos.hue, 9), borderColor: tint(pos.hue, 28) }}
                 >
-                  <span className="ar text-fg" lang="ar" style={{ fontSize: '1.65rem', lineHeight: 1.5 }}>
+                  <span className="ar text-fg" lang="ar" style={{ fontSize: '1.45rem', lineHeight: 1.75 }}>
                     {w.arabic}
                   </span>
-                  <span className="translit text-xs" dir="ltr">{w.transliteration}</span>
-                  <span className={`mt-1 text-sm font-semibold text-fg ${lang === 'en' ? '' : 'bn'}`} dir="ltr">
+                  <span className="translit text-[11px] leading-tight" dir="ltr">
+                    {w.transliteration}
+                  </span>
+                  <span className={`mt-0.5 text-[13px] font-semibold leading-snug text-fg ${bnCls}`} dir="ltr">
                     {meaning(w)}
                   </span>
-                  <span className={`text-xs text-muted ${lang === 'en' ? 'bn' : ''}`} dir="ltr">
+                  <span className={`text-[11px] leading-snug text-muted ${lang === 'en' ? 'bn' : ''}`} dir="ltr">
                     {other(w)}
                   </span>
-                  <span className="mt-2 flex flex-wrap justify-center gap-1" dir="ltr">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold text-fg ${lang === 'en' ? '' : 'bn'}`}
-                      style={{ background: tint(pos.hue, 26) }}
-                    >
+                  <span className="mt-1 flex flex-wrap justify-center gap-1" dir="ltr">
+                    <span className={`rounded-full px-1.5 py-px text-[10px] font-semibold text-fg ${bnCls}`} style={{ background: tint(pos.hue, 26) }}>
                       {t(pos)}
                     </span>
                     {w.fn && (
-                      <span className={`rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-fg-2 ${lang === 'en' ? '' : 'bn'}`}>
-                        {t(FN[w.fn])}
-                      </span>
+                      <span className={`rounded-full border border-border px-1.5 py-px text-[10px] font-semibold text-fg-2 ${bnCls}`}>{t(FN[w.fn])}</span>
                     )}
                   </span>
                   {w.note && (
-                    <span className={`mt-1.5 text-[11px] leading-snug text-muted ${lang === 'en' ? '' : 'bn'}`} dir="ltr">
+                    <span className={`mt-1 line-clamp-2 text-[10.5px] leading-snug text-muted ${bnCls}`} dir="ltr">
                       {t(w.note)}
                     </span>
                   )}
@@ -168,35 +155,38 @@ export function LineStudy({
           </ol>
 
           {study.drill && drilled && (
-            <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-4 sm:p-5">
-              <div className={`text-sm font-semibold text-fg ${lang === 'en' ? '' : 'bn'}`}>✎ {t(L.drill)}</div>
-              <p className="ar mt-3 text-center text-fg" lang="ar" style={{ fontSize: '1.7rem', lineHeight: 1.7 }}>
-                {drilled.before}{drilled.before && ' '}
-                <span className="rounded-lg px-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                  {drilled.word}
-                </span>
-                {drilled.after && ' '}{drilled.after}
-              </p>
-              <p className="translit text-center text-sm">{drilled.transliteration}</p>
-              <p className="bn mt-1 text-center text-fg" lang="bn">{drilled.bangla}</p>
-              <p className="text-center text-sm text-fg-2" lang="en">{drilled.english}</p>
-
-              <p className={`mt-4 text-xs text-muted ${lang === 'en' ? '' : 'bn'}`}>{t(L.drillHint)}</p>
-              <div className="mt-2 flex flex-wrap gap-2" dir="rtl">
+            <div className="mt-3 flex flex-col gap-2 rounded-xl border border-dashed border-border px-3 py-2.5 md:flex-row md:items-center md:gap-4">
+              <div className="min-w-0 md:flex-1">
+                <div className={`text-xs font-semibold text-accent ${bnCls}`}>✎ {t(L.drill)}</div>
+                <p className="ar text-fg" lang="ar" style={{ fontSize: '1.35rem', lineHeight: 1.8 }}>
+                  {drilled.before}
+                  {drilled.before && ' '}
+                  <span className="rounded-md px-1" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                    {drilled.word}
+                  </span>
+                  {drilled.punct}
+                  {drilled.after && ' '}
+                  {drilled.after}
+                </p>
+                <p className="text-xs text-fg-2">
+                  <span className="translit">{drilled.transliteration}</span> · <span className={bnCls}>{meaning(drilled)}</span>
+                </p>
+              </div>
+              <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:max-w-[55%] md:flex-wrap md:justify-end md:overflow-visible md:px-0" dir="rtl">
                 {study.drill.options.map((o, i) => (
                   <button
                     key={o.arabic}
                     type="button"
                     onClick={() => setPick(i)}
                     aria-pressed={i === pick}
-                    className={`flex flex-col items-center rounded-xl border px-3 py-1.5 transition-colors ${
-                      i === pick ? 'border-[color:var(--accent)] bg-accent-soft' : 'border-border bg-[color:var(--bg)] hover:border-[color:var(--accent)]'
+                    className={`flex shrink-0 flex-col items-center rounded-lg border px-2.5 py-0.5 transition-colors ${
+                      i === pick ? 'border-[color:var(--accent)] bg-accent-soft' : 'border-border hover:border-[color:var(--accent)]'
                     }`}
                   >
-                    <span className="ar text-fg" lang="ar" style={{ fontSize: '1.2rem', lineHeight: 1.5 }}>
+                    <span className="ar text-fg" lang="ar" style={{ fontSize: '1.05rem', lineHeight: 1.6 }}>
                       {o.arabic}
                     </span>
-                    <span className={`text-[11px] text-muted ${lang === 'en' ? '' : 'bn'}`} dir="ltr">
+                    <span className={`text-[10px] leading-tight text-muted ${bnCls}`} dir="ltr">
                       {meaning(o)}
                     </span>
                   </button>
@@ -205,7 +195,7 @@ export function LineStudy({
             </div>
           )}
         </>
-      ) : null}
-    </section>
+      )}
+    </div>
   );
 }

@@ -44,12 +44,20 @@ export function ScenarioClient({
       />
 
       {scenario.videos?.length ? (
-        <ScenarioVideos videos={scenario.videos} turns={scenario.turns} onLineChange={setStudyLine} />
+        <ScenarioVideos videos={scenario.videos} turns={scenario.turns} />
       ) : (
         <ChatDialogue turns={scenario.turns} />
       )}
 
-      <LineStudy turns={scenario.turns} current={studyLine} onSelect={setStudyLine} />
+      {/* With a video the words sit in its card; a chat gets them here. */}
+      {!scenario.videos?.length && scenario.turns.some((x) => x.study) && (
+        <section className="mt-6 card p-4 sm:p-5">
+          <LineStudy
+            turn={scenario.turns[studyLine]}
+            picker={{ turns: scenario.turns, current: studyLine, onSelect: setStudyLine }}
+          />
+        </section>
+      )}
 
       {scenario.newWordsNote && (
         <section className="mt-8 card p-6">

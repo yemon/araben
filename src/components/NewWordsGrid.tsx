@@ -42,20 +42,20 @@ export function NewWordsGrid({ note }: { note: string }) {
     );
   }
   return (
-    <ul dir="rtl" className="mt-2 flex flex-wrap justify-center gap-2.5">
+    <ul dir="rtl" className="mt-2 flex flex-wrap justify-center gap-2 sm:gap-2.5">
       {words.map((w) => (
         <li
           key={w.arabic}
-          className="flex w-[calc(50%-0.35rem)] flex-col items-center rounded-xl border border-border bg-surface px-3 py-3 text-center sm:w-44"
+          className="flex w-[calc(33.333%-0.45rem)] flex-col items-center rounded-xl border border-border bg-surface px-1.5 py-2 text-center sm:w-44 sm:px-3 sm:py-3"
         >
-          <span className="ar text-fg" lang="ar" style={{ fontSize: '1.75rem', lineHeight: 1.5 }}>
+          <span className="ar !text-[1.4rem] !leading-[1.7] text-fg sm:!text-[1.75rem]" lang="ar">
             {w.arabic}
           </span>
           <span className="translit text-xs" dir="ltr">{w.transliteration}</span>
-          <span className={`mt-1 text-sm font-semibold text-fg ${lang === 'en' ? '' : 'bn'}`} dir="ltr">
+          <span className={`mt-0.5 text-[13px] font-semibold leading-snug text-fg sm:text-sm ${lang === 'en' ? '' : 'bn'}`} dir="ltr">
             {lang === 'en' ? w.english : w.bangla}
           </span>
-          <span className={`text-xs text-muted ${lang === 'en' ? 'bn' : ''}`} dir="ltr">
+          <span className={`text-[11px] leading-snug text-muted sm:text-xs ${lang === 'en' ? 'bn' : ''}`} dir="ltr">
             {lang === 'en' ? w.bangla : w.english}
           </span>
         </li>
