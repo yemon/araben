@@ -69,7 +69,7 @@ export function PageIntro({
   }
 
   return (
-    <div className="mb-10">
+    <div className="mb-6 md:mb-10">
       <Breadcrumbs items={crumbs} />
       {resolvedEyebrow && (
         <div className="chip chip-accent mb-4 uppercase tracking-wider text-[10px]">

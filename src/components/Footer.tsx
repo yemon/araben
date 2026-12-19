@@ -14,8 +14,8 @@ export function Footer() {
   if (isFullscreenRoute(pathname)) return null;
 
   return (
-    <footer className="mt-24 border-t border-border/60">
-      <div className="mx-auto max-w-6xl px-4 py-12 grid gap-8 md:grid-cols-4 text-sm">
+    <footer className="mt-12 border-t border-border/60 lg:mt-24">
+      <div className="mx-auto max-w-6xl px-4 py-8 lg:py-12 grid gap-8 lg:grid-cols-4 text-sm">
         <div>
           <div className="flex items-center gap-2 mb-3">
             <span
@@ -36,7 +36,8 @@ export function Footer() {
           </div>
           <p className="text-muted leading-relaxed">{t(dict.footer.tagline)}</p>
         </div>
-        <div>
+        {/* On a phone the bottom bar and the menu already list every section. */}
+        <div className="hidden lg:block">
           <div className="font-medium mb-3 text-fg">{t(dict.footer.learnHead)}</div>
           <ul className="space-y-1.5">
             <li>
@@ -62,7 +63,7 @@ export function Footer() {
             </li>
           </ul>
         </div>
-        <div>
+        <div className="hidden lg:block">
           <div className="font-medium mb-3 text-fg">{t(dict.footer.toolsHead)}</div>
           <ul className="space-y-1.5">
             <li>
@@ -73,15 +74,17 @@ export function Footer() {
             </li>
           </ul>
         </div>
-        <div>
+        <div className="hidden lg:block">
           <div className="font-medium mb-3 text-fg">{t(dict.footer.colophonHead)}</div>
           <p className="text-muted leading-relaxed">{t(dict.footer.colophonBody)}</p>
         </div>
       </div>
       <div className="border-t border-border/60">
-        <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted flex flex-col md:flex-row gap-2 justify-between">
+        <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted flex items-center justify-between gap-3">
           <span>{t(dict.footer.copyright)(y)}</span>
-          <span>{t(dict.footer.privacy)}</span>
+          <Link href="/about/" className="lg:hidden">
+            {t(dict.nav.about)}
+          </Link>
         </div>
       </div>
     </footer>

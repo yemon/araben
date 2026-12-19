@@ -3,6 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
+import { THEME_COLORS } from '@/lib/pwa';
+
+// The browser's (and the installed app's) bar takes the theme's colour.
+function setBarColor(theme: Theme) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+}
 
 type Theme = 'light-gray' | 'semi-dark' | 'sepia';
 
@@ -75,11 +81,13 @@ export function ThemeToggle() {
         : DEFAULT_THEME;
     setTheme(initial);
     document.documentElement.setAttribute('data-theme', initial);
+    setBarColor(initial);
   }, []);
 
   function apply(next: Theme) {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
+    setBarColor(next);
     localStorage.setItem('theme', next);
   }
 
@@ -126,6 +134,9 @@ export const themeInitScript = `
     // Sepia until the visitor picks a theme (kept in localStorage).
     if (!['light-gray','semi-dark','sepia'].includes(t)) t = 'sepia';
     document.documentElement.setAttribute('data-theme', t);
+    var c = ${JSON.stringify(THEME_COLORS)}[t];
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m && c) m.setAttribute('content', c);
   } catch(e) {}
 })();
 `;

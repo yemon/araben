@@ -8,6 +8,8 @@ import { ThemeToggle } from './ThemeToggle';
 import { LangSwitcher } from './LangSwitcher';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
+import { GROUPS, inGroup, inItem, type NavGroup } from '@/lib/navGroups';
+import { Icon } from './icons';
 
 function LogoMark({ className = '' }: { className?: string }) {
   return (
@@ -23,68 +25,12 @@ function LogoMark({ className = '' }: { className?: string }) {
   );
 }
 
-type Bi = { bn: string; en: string };
-type Item = { href: string; label: Bi; hint: Bi };
-type Group = { id: string; label: Bi; href?: string; items?: Item[] };
-
-// The site's sections, grouped. A group with items opens a menu; one with
-// only an href is a plain link.
-const GROUPS: Group[] = [
-  {
-    id: 'basics',
-    label: { bn: 'আরবি বেসিক', en: 'Arabic Basics' },
-    items: [
-      { href: '/alphabet/', label: dict.nav.alphabet, hint: dict.navHint.alphabet },
-      { href: '/basics/', label: { bn: 'বেসিক শব্দ ও বাক্য', en: 'Basic words & phrases' }, hint: dict.navHint.basics },
-    ],
-  },
-  {
-    id: 'grammar',
-    label: dict.nav.grammar,
-    items: [
-      { href: '/grammar/', label: { bn: 'ব্যাকরণের ম্যাপ', en: 'Grammar map' }, hint: dict.navHint.grammar },
-      { href: '/grammar/sentence-types/', label: { bn: 'বাক্যের ধরন', en: 'Sentence types' }, hint: { bn: 'নামবাচক ও ক্রিয়াবাচক বাক্য', en: 'Nominal and verbal sentences' } },
-      { href: '/grammar/pronouns/', label: { bn: 'সর্বনাম', en: 'Pronouns' }, hint: { bn: 'আমি, তুমি, সে…', en: 'I, you, he…' } },
-      { href: '/grammar/verbs/', label: { bn: 'ক্রিয়া', en: 'Verbs' }, hint: { bn: 'অতীত, বর্তমান, আদেশ', en: 'Past, present, command' } },
-      { href: '/grammar/mistakes/', label: { bn: 'সাধারণ ভুল', en: 'Common mistakes' }, hint: { bn: 'যেগুলো সবাই করে', en: 'The ones everyone makes' } },
-    ],
-  },
-  {
-    id: 'scenarios',
-    label: { bn: 'বাস্তব দৃশ্য', en: 'Real Scenarios' },
-    href: '/scenarios/',
-  },
-  {
-    id: 'quran',
-    label: { bn: 'আল-কুরআন', en: 'Al-Quran' },
-    items: [
-      { href: '/surahs/', label: dict.nav.surahs, hint: dict.navHint.surahs },
-      { href: '/quran/', label: dict.nav.quran, hint: dict.navHint.quran },
-    ],
-  },
-  {
-    id: 'words',
-    label: { bn: 'শব্দ', en: 'Words' },
-    items: [
-      { href: '/roots/', label: dict.nav.roots, hint: dict.navHint.roots },
-      { href: '/hidden/', label: dict.nav.hidden, hint: dict.navHint.hidden },
-      { href: '/search/', label: dict.nav.search, hint: dict.navHint.search },
-    ],
-  },
-  {
-    id: 'games',
-    label: { bn: 'গেম ও অনুশীলন', en: 'Games' },
-    items: [
-      { href: '/practice/listen/', label: { bn: 'শুনে হরফ চেনো', en: 'Hear it, find the letter' }, hint: { bn: 'আওয়াজ শুনে সঠিক হরফ বাছো', en: 'Pick the letter you hear' } },
-      { href: '/practice/sound-match/', label: { bn: 'হরফ দেখে আওয়াজ চেনো', en: 'See it, find the sound' }, hint: { bn: 'হরফের সঠিক উচ্চারণ বাছো', en: 'Pick the sound of the letter' } },
-      { href: '/practice/letters/', label: { bn: 'হরফ লেখো', en: 'Trace a letter' }, hint: { bn: '২৮টি হরফ ট্রেস করো', en: 'Trace the 28 letters' } },
-      { href: '/practice/trace/', label: dict.nav.traceGame, hint: dict.navHint.traceGame },
-    ],
-  },
-];
-
-const inGroup = (g: Group, path: string) =>
-  g.href ? path.startsWith(g.href) : !!g.items?.some((i) => path.startsWith(i.href) || (i.href === '/practice/letters/' && path.startsWith('/practice/trace/letter-')));
+/** The item of a group that the page belongs to: the longest matching href. */
+function activeHref(g: NavGroup, path: string) {
+  let best = '';
+  for (const i of g.items ?? []) if (inItem(i, path) && i.href.length > best.length) best = i.href;
+  return best;
+}
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -163,6 +109,7 @@ export function Nav() {
             if (g.href) {
               return (
                 <Link key={g.id} href={g.href} className={base} aria-current={active ? 'page' : undefined}>
+                  <Icon name={g.icon} size={16} className="hidden xl:block" />
                   {t(g.label)}
                 </Link>
               );
@@ -183,6 +130,7 @@ export function Nav() {
                     }
                   }}
                 >
+                  <Icon name={g.icon} size={16} className="hidden xl:block" />
                   {t(g.label)}
                   <Chevron open={isOpen} />
                 </button>
@@ -190,16 +138,22 @@ export function Nav() {
                   <div className="absolute top-full left-0 pt-1.5 z-50">
                     <ul className="min-w-[17rem] rounded-xl border border-border bg-surface p-1.5 shadow-xl">
                       {g.items!.map((i) => {
-                        const here = pathname.startsWith(i.href);
+                        const here = i.href === activeHref(g, pathname);
                         return (
                           <li key={i.href}>
                             <Link
                               href={i.href}
-                              className={`block rounded-lg px-3 py-2 no-underline transition-colors hover:bg-[color:var(--bg)] ${here ? 'bg-accent-soft' : ''}`}
+                              className={`flex items-center gap-3 rounded-lg px-2.5 py-2 no-underline transition-colors hover:bg-[color:var(--bg)] ${here ? 'bg-accent-soft' : ''}`}
+                              aria-current={here ? 'page' : undefined}
                               onClick={() => setMenu(null)}
                             >
-                              <span className={`block text-sm font-medium ${here ? 'text-accent' : 'text-fg'}`}>{t(i.label)}</span>
-                              <span className="block text-xs text-muted">{t(i.hint)}</span>
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                                <Icon name={i.icon} size={17} />
+                              </span>
+                              <span className="min-w-0">
+                                <span className={`block text-sm font-medium ${here ? 'text-accent' : 'text-fg'}`}>{t(i.label)}</span>
+                                <span className="block text-xs text-muted">{t(i.hint)}</span>
+                              </span>
                             </Link>
                           </li>
                         );
@@ -242,27 +196,44 @@ export function Nav() {
       </div>
 
       {open && (
-        <nav className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-surface" aria-label="Mobile primary">
+        <nav className="lg:hidden max-h-[calc(100dvh-4rem-var(--bnav))] overflow-y-auto border-t border-border bg-surface" aria-label="Mobile primary">
           <ul className="px-4 py-2 divide-y divide-[color:var(--border-2)]">
             {GROUPS.map((g) => (
               <li key={g.id} className="py-2.5">
                 {g.href ? (
-                  <Link href={g.href} className="flex items-center justify-between py-1 no-underline text-fg" onClick={() => setOpen(false)}>
+                  <Link href={g.href} className="flex items-center gap-3 py-1 no-underline text-fg" onClick={() => setOpen(false)}>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                      <Icon name={g.icon} size={17} />
+                    </span>
                     <span className="font-semibold">{t(g.label)}</span>
-                    <span className="text-xs text-muted">{t(dict.navHint.scenarios)}</span>
+                    {g.hint && <span className="ml-auto text-right text-xs text-muted">{t(g.hint)}</span>}
                   </Link>
                 ) : (
                   <>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-accent">{t(g.label)}</div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
+                      <Icon name={g.icon} size={14} />
+                      {t(g.label)}
+                    </div>
                     <ul className="mt-1">
-                      {g.items!.map((i) => (
-                        <li key={i.href}>
-                          <Link href={i.href} className="flex items-center justify-between gap-3 py-2 no-underline text-fg" onClick={() => setOpen(false)}>
-                            <span className="font-medium">{t(i.label)}</span>
-                            <span className="text-right text-xs text-muted">{t(i.hint)}</span>
-                          </Link>
-                        </li>
-                      ))}
+                      {g.items!.map((i) => {
+                        const here = i.href === activeHref(g, pathname);
+                        return (
+                          <li key={i.href}>
+                            <Link
+                              href={i.href}
+                              className={`flex items-center gap-3 py-1.5 no-underline ${here ? 'text-accent' : 'text-fg'}`}
+                              aria-current={here ? 'page' : undefined}
+                              onClick={() => setOpen(false)}
+                            >
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                                <Icon name={i.icon} size={17} />
+                              </span>
+                              <span className="font-medium">{t(i.label)}</span>
+                              <span className="ml-auto text-right text-xs text-muted">{t(i.hint)}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </>
                 )}

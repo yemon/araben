@@ -4,26 +4,26 @@ import { useRef, useState } from 'react';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
 
-function PlayIcon() {
+function PlayIcon({ size = 12 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden>
       <path d="M8 5v14l11-7z" />
     </svg>
   );
 }
-function PauseIcon() {
+function PauseIcon({ size = 12 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden>
       <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
     </svg>
   );
 }
-function MutedIcon() {
+function MutedIcon({ size = 12 }: { size?: number }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="12"
-      height="12"
+      width={size}
+      height={size}
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -39,15 +39,32 @@ function MutedIcon() {
 export function AudioButton({
   src,
   label,
+  round = false,
+  className = '',
 }: {
   src: string | null;
   label: string;
+  // A round play button without the word "Listen", for tight rows.
+  round?: boolean;
+  className?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
   const t = useT();
 
+  if (!src && round) {
+    return (
+      <span
+        title={t(dict.word.noAudio)}
+        aria-label={t(dict.word.ariaNoAudio)(label)}
+        role="img"
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-muted opacity-60 ${className}`}
+      >
+        <MutedIcon size={15} />
+      </span>
+    );
+  }
   if (!src) {
     return (
       <button
@@ -73,6 +90,36 @@ export function AudioButton({
     }
   }
 
+  const audio = (
+    <audio
+      ref={audioRef}
+      src={src}
+      preload="none"
+      onPlay={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+      onEnded={() => setPlaying(false)}
+      onError={() => setError(true)}
+    />
+  );
+
+  if (round) {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={t(dict.word.ariaPlay)(label)}
+        aria-pressed={playing}
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 ${
+          playing ? 'text-[color:var(--accent-fg)] shadow-sm' : 'bg-accent-soft text-accent hover:scale-105'
+        } ${className}`}
+        style={playing ? { background: 'var(--gradient-accent)' } : undefined}
+      >
+        {error ? <MutedIcon size={15} /> : playing ? <PauseIcon size={15} /> : <PlayIcon size={16} />}
+        {audio}
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -88,15 +135,7 @@ export function AudioButton({
     >
       {error ? <MutedIcon /> : playing ? <PauseIcon /> : <PlayIcon />}
       <span>{playing ? t(dict.word.playing) : t(dict.word.listen)}</span>
-      <audio
-        ref={audioRef}
-        src={src}
-        preload="none"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onError={() => setError(true)}
-      />
+      {audio}
     </button>
   );
 }

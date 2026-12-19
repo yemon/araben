@@ -162,16 +162,16 @@ export const dict = {
       en: 'Three reading moods — toggle from the top bar any time.',
     },
     themeLight: {
-      bn: 'উষ্ণ অফ-হোয়াইট, উজ্জ্বল কনট্রাস্ট। ডিফল্ট।',
-      en: 'Warm off-white, high contrast. Default.',
+      bn: 'উষ্ণ অফ-হোয়াইট, উজ্জ্বল কনট্রাস্ট।',
+      en: 'Warm off-white, high contrast.',
     },
     themeDark: {
       bn: 'নরম চারকোল—রাতে চোখ আরাম পায়।',
       en: 'Soft charcoal — easier on your eyes at night.',
     },
     themeSepia: {
-      bn: 'কাগজ-ক্রিম আর উষ্ণ বাদামি—লম্বা পড়ার জন্য।',
-      en: 'Paper-cream with warm brown — the classic long-read.',
+      bn: 'কাগজ-ক্রিম আর উষ্ণ বাদামি—লম্বা পড়ার জন্য। ডিফল্ট।',
+      en: 'Paper-cream with warm brown — the classic long-read. Default.',
     },
   },
 
@@ -355,11 +355,6 @@ export const dict = {
     copyright: {
       bn: (y: number) => `© ${y} araben.tech — কন্টেন্ট শেয়ার করতে স্বাধীন।`,
       en: (y: number) => `© ${y} araben.tech — content free to share.`,
-    },
-    privacy: {
-      bn: 'স্ট্যাটিক সাইট — কোনো ট্র্যাকিং নেই, তোমার নির্বাচিত থিম ছাড়া কিছু সংরক্ষিত হয় না।',
-      en:
-        'Static site — no tracking, nothing saved except your chosen theme.',
     },
   },
 

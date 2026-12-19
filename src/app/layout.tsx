@@ -7,6 +7,9 @@ import { siteConfig } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { LangProvider, langInitScript } from '@/lib/i18n/LangProvider';
 import { fontVariables } from '@/lib/fonts';
+import { BottomNav } from '@/components/BottomNav';
+import { Pwa } from '@/components/Pwa';
+import { pwaInitScript, THEME_COLORS } from '@/lib/pwa';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -26,7 +29,7 @@ export const metadata: Metadata = {
   // Each page sets its own through pageMetadata().
   // favicon.ico, icon.svg and apple-icon.png in this folder, and
   // manifest.ts, are picked up by Next.js on their own.
-  appleWebApp: { title: siteConfig.name, statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: 'default' },
   formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
     title: siteConfig.title,
@@ -56,10 +59,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // The default sepia theme's background (see ThemeToggle).
-  themeColor: '#f0e3c6',
+  // No themeColor here: the <meta> is in the head below, where the theme
+  // script (which runs before it would be streamed in) can set it.
   width: 'device-width',
   initialScale: 1,
+  // Lets the bottom bar pad itself clear of the iPhone's home indicator.
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -102,7 +107,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // changes page, so a new page jumps straight to its place.
     <html lang="bn" className={fontVariables} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        {/* The default sepia theme's colour; the theme script sets the visitor's. */}
+        <meta name="theme-color" content={THEME_COLORS.sepia} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: pwaInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: langInitScript }} />
       </head>
       <body>
@@ -116,6 +124,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Nav />
           <main id="main">{children}</main>
           <Footer />
+          <BottomNav />
+          <Pwa />
         </LangProvider>
         <JsonLd data={siteLd} />
       </body>

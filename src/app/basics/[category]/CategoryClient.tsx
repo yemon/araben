@@ -19,7 +19,7 @@ export function CategoryClient({ categorySlug, categoryTitle, words }: Props) {
   const displayTitle = label ? t(label) : categoryTitle;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <PageIntro
         crumbs={[
           { href: '/', labelKey: 'home', label: 'Home' },
@@ -30,7 +30,7 @@ export function CategoryClient({ categorySlug, categoryTitle, words }: Props) {
         meta={t(dict.section.wordsCount)(words.length)}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
         {words.map((w) => (
           <WordCard key={w.slug} word={w} audioSrc={w.audioSrc} />
         ))}

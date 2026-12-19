@@ -124,6 +124,32 @@ html {
      a page after navigation, an anchor link — stops below it, not under it. */
   scroll-padding-top: 4.5rem;
   -webkit-text-size-adjust: 100%;
+  /* Height of the phone's floating bottom bar (BottomNav); whatever else is
+     pinned to the bottom of the screen sits above it. */
+  --bnav: 0px;
+  /* So a page scrolled to an anchor isn't hidden under the bottom bar. */
+  scroll-padding-bottom: var(--bnav);
+}
+@media (max-width: 1023.98px) {
+  html {
+    --bnav: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  html.no-bnav {
+    --bnav: 0px;
+  }
+}
+/* Sheets that rise from the bottom bar. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.sheet-in {
+  animation: sheet-in 0.18s ease-out;
+}
+html[data-bnav-sheet] .pwa-offer {
+  display: none;
 }
 
 body {

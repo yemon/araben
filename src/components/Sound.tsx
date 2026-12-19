@@ -44,7 +44,7 @@ export function SoundHint() {
   const blocked = useSoundBlocked();
   if (!blocked) return null;
   return (
-    <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+    <div className="fixed inset-x-0 z-50 flex justify-center px-4" style={{ bottom: 'calc(var(--bnav) + 1rem)' }}>
       <div className="flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-xl">
         <SpeakerIcon className="h-5 w-5 shrink-0 text-accent" />
         <p className="text-sm text-fg-2">{t(L.blocked)}</p>

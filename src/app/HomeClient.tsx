@@ -5,6 +5,7 @@ import { ArabicText } from '@/components/ArabicText';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
 import type { Word } from '@/types/content';
+import { Icon, type IconName } from '@/components/icons';
 
 interface Stats {
   words: number;
@@ -26,7 +27,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4">
       {/* Hero */}
-      <section className="hero-ornament pt-16 pb-16 md:pt-24 md:pb-20 text-center">
+      <section className="hero-ornament pt-10 pb-12 md:pt-24 md:pb-20 text-center">
         <div className="mb-6" aria-hidden>
           <ArabicText size="lg" className="text-fg">
             اَلسَّلَامُ عَلَيْكُمْ
@@ -63,7 +64,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
       </section>
 
       {/* Path */}
-      <section aria-labelledby="path" className="mb-20">
+      <section aria-labelledby="path" className="mb-12 md:mb-20">
         <div className="divider-fancy mb-8">
           <span>{t(dict.path.heading)}</span>
         </div>
@@ -71,6 +72,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={1}
             href="/alphabet/"
+            icon="letters"
             title={t(dict.path.alphabetTitle)}
             desc={t(dict.path.alphabetDesc)}
             count={t(dict.path.alphabetCount)}
@@ -79,6 +81,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={2}
             href="/grammar/"
+            icon="layers"
             title={t(dict.path.grammarTitle)}
             desc={t(dict.path.grammarDesc)}
             count={t(dict.path.grammarCount)}
@@ -87,6 +90,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={3}
             href="/basics/"
+            icon="chat"
             title={t(dict.path.basicsTitle)}
             desc={t(dict.path.basicsDesc)}
             count={t(dict.path.basicsCount)(stats.basicsCategories)}
@@ -95,6 +99,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={4}
             href="/scenarios/"
+            icon="messages"
             title={t(dict.path.scenariosTitle)}
             desc={t(dict.path.scenariosDesc)}
             count={t(dict.path.scenariosCount)(stats.scenarios)}
@@ -103,6 +108,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={5}
             href="/surahs/"
+            icon="scroll"
             title={t(dict.path.surahsTitle)}
             desc={t(dict.path.surahsDesc)}
             count={t(dict.path.surahsCount)(stats.surahs, stats.verses)}
@@ -111,6 +117,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={6}
             href="/roots/"
+            icon="sprout"
             title={t(dict.path.rootsTitle)}
             desc={t(dict.path.rootsDesc)}
             count={t(dict.path.rootsCount)(stats.roots)}
@@ -119,6 +126,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step={7}
             href="/hidden/"
+            icon="eye"
             title={t(dict.path.hiddenTitle)}
             desc={t(dict.path.hiddenDesc)}
             count={t(dict.path.hiddenCount)}
@@ -127,6 +135,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
           <PathCard
             step="✦"
             href="/search/"
+            icon="search"
             title={t(dict.path.searchTitle)}
             desc={t(dict.path.searchDesc)(stats.words)}
             count={t(dict.path.searchCount)}
@@ -136,7 +145,7 @@ export function HomeClient({ stats, featuredWords }: Props) {
       </section>
 
       {/* Featured */}
-      <section aria-labelledby="featured" className="mb-20 grid md:grid-cols-2 gap-6">
+      <section aria-labelledby="featured" className="mb-8 md:mb-20 grid md:grid-cols-2 gap-4 md:gap-6">
         <div className="card p-7">
           <div className="chip chip-warm mb-4">
             <span aria-hidden>◆</span>
@@ -204,10 +213,12 @@ function PathCard({
   title,
   desc,
   count,
+  icon,
   accent = 'accent',
 }: {
   step: number | string;
   href: string;
+  icon: IconName;
   title: string;
   desc: string;
   count: string;
@@ -217,7 +228,7 @@ function PathCard({
     <li>
       <Link
         href={href}
-        className="card card-hover p-6 flex flex-col h-full no-underline text-fg"
+        className="card card-hover group p-5 sm:p-6 flex flex-col h-full no-underline text-fg"
       >
         <div className="flex items-center gap-3 mb-3">
           <span
@@ -234,6 +245,7 @@ function PathCard({
             {step}
           </span>
           <h3 className="display text-xl">{title}</h3>
+          <Icon name={icon} size={20} className="ml-auto text-muted transition-colors group-hover:text-accent" />
         </div>
         <p className="text-fg-2 text-[15px] leading-relaxed mb-4">{desc}</p>
         <div className="mt-auto text-xs text-muted">{count}</div>
