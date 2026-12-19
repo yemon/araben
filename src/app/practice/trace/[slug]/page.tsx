@@ -19,14 +19,21 @@ import TraceGameHeader, { TraceNavButtons } from '@/components/trace/TraceGameHe
 import { arabicTraceFont } from '@/lib/fonts';
 import { isTraceableWord } from '@/lib/trace/traceLanguages';
 import { useIsMobileTouch } from '@/lib/trace/useIsMobileTouch';
+import { LETTERS } from '@/lib/alphabet';
+import { playClip } from '@/lib/alphabetAudio';
 
-const BACK_HREF = '/practice/trace';
+// /practice/trace/letter-<slug> traces one letter of the alphabet (the
+// letter list is /practice/letters/); any other slug is a word game.
+const letterOf = (slug: string) => (slug?.startsWith('letter-') ? LETTERS.find((l) => l.slug === slug.slice(7)) ?? null : null);
 
 export default function TracePlayerPage() {
   const params = useParams();
   const slug = params.slug as string;
 
   const isMobile = useIsMobileTouch();
+  const letter = letterOf(slug);
+  const BACK_HREF = letter ? '/practice/letters' : '/practice/trace';
+  const nextLetter = letter ? LETTERS[(LETTERS.indexOf(letter) + 1) % LETTERS.length] : null;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +53,12 @@ export default function TracePlayerPage() {
       setGameData(null);
       setFinished(false);
       setCelebrating(false);
+
+      if (letter) {
+        setGameData({ title: `${letter.name} · ${letter.arabic}`, word: letter.arabic });
+        setLoading(false);
+        return;
+      }
 
       try {
         const res = await fetch(`/api/trace/${slug}`);
@@ -77,8 +90,9 @@ export default function TracePlayerPage() {
 
   const handleTraceDone = useCallback(() => {
     setCelebrating(true);
+    if (letter) playClip(`name-${letter.slug}`);
     celebrateTimerRef.current = setTimeout(() => setFinished(true), 2400);
-  }, []);
+  }, [letter]);
 
   const handleTraceRestart = useCallback(() => {
     if (celebrateTimerRef.current) clearTimeout(celebrateTimerRef.current);
@@ -128,7 +142,7 @@ export default function TracePlayerPage() {
       <div className="text-center text-white px-8">
         <div className="mb-6 text-8xl animate-bounce">🎉</div>
         <h2 className="text-4xl font-bold mb-4">Excellent!</h2>
-        <p className="text-xl mb-8 opacity-90">You traced the word perfectly!</p>
+        <p className="text-xl mb-8 opacity-90">{letter ? `You traced ${letter.name}!` : 'You traced the word perfectly!'}</p>
         <div className="flex gap-4 justify-center">
           <button
             onClick={() => {
@@ -139,11 +153,19 @@ export default function TracePlayerPage() {
           >
             Trace again
           </button>
+          {nextLetter && (
+            <Link
+              href={`/practice/trace/letter-${nextLetter.slug}/`}
+              className="px-6 py-3 bg-white text-emerald-600 rounded-xl font-bold hover:bg-emerald-50 transition-colors"
+            >
+              Next: {nextLetter.name} {nextLetter.arabic}
+            </Link>
+          )}
           <Link
             href={BACK_HREF}
             className="px-6 py-3 bg-white/20 backdrop-blur-sm text-white rounded-xl font-bold hover:bg-white/30 transition-colors"
           >
-            Pick another word
+            {letter ? 'All letters' : 'Pick another word'}
           </Link>
         </div>
       </div>
@@ -169,7 +191,7 @@ export default function TracePlayerPage() {
           subtitle={
             validWord ? (
               <>
-                Trace the word{' '}
+                {letter ? 'Trace the letter' : 'Trace the word'}{' '}
                 <span lang="ar" dir="rtl" className={`text-sm ${arabicTraceFont.className}`}>
                   {word}
                 </span>

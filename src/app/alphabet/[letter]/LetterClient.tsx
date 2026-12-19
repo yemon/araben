@@ -6,7 +6,51 @@ import { ArabicText } from '@/components/ArabicText';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
 import type { Letter } from '@/types/content';
-import { LETTERS } from '@/lib/alphabet';
+import { LETTERS, letterForms, letterSyllables, type SyllableSound } from '@/lib/alphabet';
+import { PlayButton, SoundHint } from '@/components/Sound';
+import { hoverSound, playClip } from '@/lib/alphabetAudio';
+
+const L = {
+  hearName: { en: 'Hear the name', bn: 'নাম শোনো' },
+  tanweenHead: { en: 'Tanween (an · in · un)', bn: 'তানউইন (আন · ইন · উন)' },
+  tanweenBody: {
+    en: 'A doubled haraka adds an "n" sound at the end of a word: fatḥatain, kasratain, ḍammatain.',
+    bn: 'দুটি হারাকাত শব্দের শেষে একটি "ন" যোগ করে: ফাতহাতাইন, কাসরাতাইন, দাম্মাতাইন।',
+  },
+  sukunHead: { en: 'Sukūn and shaddah', bn: 'সুকুন ও শাদ্দাহ' },
+  sukunBody: {
+    en: 'Sukūn leaves the letter without a vowel, closing the syllable before it. Shaddah doubles the letter.',
+    bn: 'সুকুনে হরফের কোনো স্বর থাকে না, আগের অক্ষরের সাথে মিশে যায়। শাদ্দাহ হরফকে দ্বিগুণ করে।',
+  },
+  longHead: { en: 'Long vowels', bn: 'দীর্ঘ স্বর' },
+  longBody: {
+    en: 'Followed by ا, ي or و, the short vowel is held for two counts.',
+    bn: 'পরে ا, ي বা و এলে ছোট স্বরটি দুই মাত্রা টেনে পড়া হয়।',
+  },
+  shapesHead: { en: 'Shapes in a word', bn: 'শব্দের ভেতরে আকার' },
+  shapesBody: {
+    en: 'How the letter looks alone, at the start, in the middle and at the end of a word.',
+    bn: 'হরফটি একা, শব্দের শুরুতে, মাঝে আর শেষে দেখতে কেমন।',
+  },
+  shapesBodyNonJoiner: {
+    en: 'This letter never joins to the letter after it, so it has only two shapes: alone, and joined from the right.',
+    bn: 'এই হরফ পরের হরফের সাথে জোড়ে না, তাই আকার মাত্র দুটি: একা, আর ডান দিক থেকে জোড়া।',
+  },
+  alone: { en: 'Alone', bn: 'একা' },
+  start: { en: 'Start', bn: 'শুরুতে' },
+  middle: { en: 'Middle', bn: 'মাঝে' },
+  end: { en: 'End', bn: 'শেষে' },
+  sound: {
+    an: { en: 'fatḥatain', bn: 'ফাতহাতাইন' },
+    in: { en: 'kasratain', bn: 'কাসরাতাইন' },
+    un: { en: 'ḍammatain', bn: 'দাম্মাতাইন' },
+    sukun: { en: 'sukūn', bn: 'সুকুন' },
+    shadda: { en: 'shaddah', bn: 'শাদ্দাহ' },
+    aa: { en: 'long ā', bn: 'দীর্ঘ আ' },
+    ii: { en: 'long ī', bn: 'দীর্ঘ ঈ' },
+    uu: { en: 'long ū', bn: 'দীর্ঘ ঊ' },
+  } as Record<SyllableSound, { en: string; bn: string }>,
+};
 
 interface Props {
   letter: Letter;
@@ -16,9 +60,12 @@ interface Props {
 
 export function LetterClient({ letter, prev, next }: Props) {
   const t = useT();
+  const syllables = letterSyllables(letter);
+  const forms = letterForms(letter.arabic);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
+      <SoundHint />
       <PageIntro
         crumbs={[
           { href: '/', labelKey: 'home', label: 'Home' },
@@ -33,9 +80,18 @@ export function LetterClient({ letter, prev, next }: Props) {
 
       {/* Big letter card */}
       <div className="card p-8 md:p-12 hero-ornament flex flex-col items-center text-center gap-4 mb-10">
-        <ArabicText className="!text-[9rem] !leading-none">{letter.arabic}</ArabicText>
-        <div className="translit text-2xl mt-2" lang="en">
+        <button
+          type="button"
+          onClick={() => playClip(`name-${letter.slug}`)}
+          {...hoverSound(`name-${letter.slug}`)}
+          className="rounded-3xl px-6 transition-transform hover:scale-105"
+          aria-label={`${t(L.hearName)}: ${letter.name}`}
+        >
+          <ArabicText className="!text-[9rem] !leading-none">{letter.arabic}</ArabicText>
+        </button>
+        <div className="translit text-2xl mt-2 flex items-center gap-2" lang="en">
           {letter.name}
+          <PlayButton clip={`name-${letter.slug}`} label={letter.name} />
         </div>
         <div className="flex flex-wrap gap-2 justify-center mt-2">
           {letter.category === 'heavy' && (
@@ -97,41 +153,86 @@ export function LetterClient({ letter, prev, next }: Props) {
             label={t(dict.alphabet.fathaLabel)}
             symbol="ـَ"
             form={letter.fatha}
+            clip={`${letter.slug}-fatha`}
           />
           <HarakatCard
             colour="accent-2"
             label={t(dict.alphabet.kasraLabel)}
             symbol="ـِ"
             form={letter.kasra}
+            clip={`${letter.slug}-kasra`}
           />
           <HarakatCard
             colour="accent"
             label={t(dict.alphabet.dammaLabel)}
             symbol="ـُ"
             form={letter.damma}
+            clip={`${letter.slug}-damma`}
           />
         </div>
       </section>
 
-      {/* Long vowel (for ا / و / ي) */}
-      {letter.longVowel && (
-        <section aria-labelledby="madd" className="mb-10">
-          <h2 id="madd" className="display text-2xl mb-5">
-            {t(dict.alphabet.longVowelHead)}
-          </h2>
-          <div className="card p-6 flex flex-col items-center text-center gap-2 max-w-sm mx-auto">
-            <ArabicText size="lg" className="!text-6xl">
-              {letter.longVowel.arabic}
-            </ArabicText>
-            <div className="translit text-lg" lang="en">
-              {letter.longVowel.english}
+      {/* Tanween, sukun, shadda and the long vowels */}
+      {[
+        { id: 'tanween', head: L.tanweenHead, body: L.tanweenBody, sounds: ['an', 'in', 'un'] },
+        { id: 'sukun-shadda', head: L.sukunHead, body: L.sukunBody, sounds: ['sukun', 'shadda'] },
+        { id: 'long', head: L.longHead, body: L.longBody, sounds: ['aa', 'ii', 'uu'] },
+      ].map((g) => {
+        const forms = syllables.filter((x) => g.sounds.includes(x.sound));
+        if (!forms.length) return null;
+        return (
+          <section key={g.id} aria-labelledby={g.id} className="mb-10">
+            <h2 id={g.id} className="display text-2xl mb-1">
+              {t(g.head)}
+            </h2>
+            <p className="text-fg-2 text-sm mb-5">{t(g.body)}</p>
+            <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
+              {forms.map((f) => (
+                <div
+                  key={f.sound}
+                  {...hoverSound(`${letter.slug}-${f.sound}`)}
+                  className="card card-hover relative p-5 flex flex-col items-center text-center gap-1"
+                >
+                  <PlayButton clip={`${letter.slug}-${f.sound}`} label={f.english} className="absolute right-2.5 top-2.5 !h-7 !w-7" />
+                  <span className="chip !text-[10px] !py-0">{t(L.sound[f.sound])}</span>
+                  <ArabicText size="lg" className="!text-6xl !leading-[2] mt-1">
+                    {f.arabic}
+                  </ArabicText>
+                  <div className="translit text-lg" lang="en">
+                    "{f.english}"
+                  </div>
+                  <div className="bn text-sm text-muted" lang="bn">
+                    {f.bangla}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="bn text-lg text-muted" lang="bn">
-              {letter.longVowel.bangla}
+          </section>
+        );
+      })}
+
+      {/* Shapes in a word */}
+      <section aria-labelledby="shapes" className="mb-10">
+        <h2 id="shapes" className="display text-2xl mb-1">
+          {t(L.shapesHead)}
+        </h2>
+        <p className="text-fg-2 text-sm mb-5">{t(forms.initial ? L.shapesBody : L.shapesBodyNonJoiner)}</p>
+        <div dir="rtl" className="grid grid-cols-4 gap-3 text-center">
+          {(
+            [
+              [L.alone, forms.isolated],
+              [L.start, forms.initial],
+              [L.middle, forms.medial],
+              [L.end, forms.final],
+            ] as const
+          ).map(([label, form]) => (
+            <div key={label.en} className="card py-4">
+              <ArabicText className={`!text-5xl !leading-[1.6] ${form ? '' : 'opacity-25'}`}>{form ?? '—'}</ArabicText>
+              <div className="mt-1 text-xs text-muted">{t(label)}</div>
             </div>
-          </div>
-        </section>
-      )}
+          ))}
+        </div>
+      </section>
 
       {/* Prev/next navigation */}
       <nav
@@ -190,14 +291,17 @@ function HarakatCard({
   label,
   symbol,
   form,
+  clip,
 }: {
   colour: 'accent' | 'accent-2';
   label: string;
   symbol: string;
   form: { arabic: string; english: string; bangla: string };
+  clip: string;
 }) {
   return (
-    <div className="card p-6 flex flex-col items-center text-center gap-2 relative overflow-hidden">
+    <div {...hoverSound(clip)} className="card card-hover p-6 flex flex-col items-center text-center gap-2 relative overflow-hidden">
+      <PlayButton clip={clip} label={form.english} className="absolute top-3 left-3" />
       <span
         className="absolute top-3 right-3 chip"
         style={{
@@ -210,10 +314,10 @@ function HarakatCard({
         <ArabicText className="!text-base !leading-none">{symbol}</ArabicText>
         <span lang="en">{label}</span>
       </span>
-      <ArabicText size="lg" className="!text-7xl mt-6">
+      <ArabicText size="lg" className="!text-7xl !leading-[1.9] mt-6">
         {form.arabic}
       </ArabicText>
-      <div className="translit text-lg mt-2" lang="en">
+      <div className="translit text-lg" lang="en">
         "{form.english}"
       </div>
       <div className="bn text-lg text-muted" lang="bn">

@@ -402,6 +402,8 @@ export const OTHER_MARKS = [
   {
     id: 'sukun',
     arabic: 'ـْ',
+    example: 'أَبْ',
+    clip: 'ba-sukun',
     name: 'Sukūn',
     banglaName: 'সুকুন',
     english: 'No vowel — the letter is bare',
@@ -410,6 +412,8 @@ export const OTHER_MARKS = [
   {
     id: 'shadda',
     arabic: 'ـّ',
+    example: 'أَبَّ',
+    clip: 'ba-shadda',
     name: 'Shaddah',
     banglaName: 'শাদ্দাহ',
     english: 'Double the consonant',
@@ -418,6 +422,8 @@ export const OTHER_MARKS = [
   {
     id: 'fathatan',
     arabic: 'ـً',
+    example: 'بًا',
+    clip: 'ba-an',
     name: 'Fatḥatain',
     banglaName: 'ফাতহাতাইন',
     english: 'an',
@@ -426,6 +432,8 @@ export const OTHER_MARKS = [
   {
     id: 'kasratan',
     arabic: 'ـٍ',
+    example: 'بٍ',
+    clip: 'ba-in',
     name: 'Kasratain',
     banglaName: 'কাসরাতাইন',
     english: 'in',
@@ -434,6 +442,8 @@ export const OTHER_MARKS = [
   {
     id: 'dammatan',
     arabic: 'ـٌ',
+    example: 'بٌ',
+    clip: 'ba-un',
     name: 'Ḍammatain',
     banglaName: 'দাম্মাতাইন',
     english: 'un',
@@ -442,7 +452,125 @@ export const OTHER_MARKS = [
 ];
 
 export const LONG_VOWELS = [
-  { arabic: 'ا', english: 'ā (aa)', bangla: 'আ' },
-  { arabic: 'و', english: 'ū (oo)', bangla: 'ঊ / উ' },
-  { arabic: 'ي', english: 'ī (ee)', bangla: 'ঈ / ই' },
+  { arabic: 'ا', english: 'ā (aa)', bangla: 'আ', example: 'بَا', exampleSound: 'bā', clip: 'ba-aa' },
+  { arabic: 'و', english: 'ū (oo)', bangla: 'ঊ / উ', example: 'بُو', exampleSound: 'bū', clip: 'ba-uu' },
+  { arabic: 'ي', english: 'ī (ee)', bangla: 'ঈ / ই', example: 'بِي', exampleSound: 'bī', clip: 'ba-ii' },
 ];
+
+// Letters and signs beyond the 28 that every reader meets on the first page.
+export const EXTRA_LETTERS = [
+  {
+    id: 'hamza',
+    arabic: 'ء',
+    name: 'Hamzah',
+    banglaName: 'হামযা',
+    english: 'A catch in the throat, like the break in "uh-oh". Sits alone or on a carrier: أ إ ؤ ئ.',
+    bangla: 'গলায় হঠাৎ একটু থামা, "আ-আ" বলার মাঝের বিরতির মতো। একা বা অন্য হরফের ওপর বসে: أ إ ؤ ئ।',
+    example: 'سَأَلَ',
+    clip: 'x-hamza',
+  },
+  {
+    id: 'ta-marbuta',
+    arabic: 'ة',
+    name: 'Tā’ marbūṭah',
+    banglaName: 'গোল তা',
+    english: 'The "tied tā" at the end of a word: "a" when you stop on it, "t" when the word runs on.',
+    bangla: 'শব্দের শেষে গোল তা: থামলে "আ", পরের শব্দের সাথে মিললে "ত"।',
+    example: 'مَدْرَسَة',
+    clip: 'x-ta-marbuta',
+  },
+  {
+    id: 'alif-maqsura',
+    arabic: 'ى',
+    name: 'Alif maqṣūrah',
+    banglaName: 'আলিফ মাকসুরা',
+    english: 'Looks like yā without dots, only at the end of a word, and says a long "ā".',
+    bangla: 'নুক্তা ছাড়া ইয়া-র মতো দেখতে, শুধু শব্দের শেষে আসে, পড়া হয় লম্বা "আ"।',
+    example: 'عَلَى',
+    clip: 'x-alif-maqsura',
+  },
+  {
+    id: 'lam-alif',
+    arabic: 'لا',
+    name: 'Lām-alif',
+    banglaName: 'লাম-আলিফ',
+    english: 'Lām followed by alif always joins into this one shape: "lā".',
+    bangla: 'লামের পরে আলিফ এলে সবসময় এই একটি আকারে জুড়ে যায়: "লা"।',
+    example: 'لَا',
+    clip: 'x-lam-alif',
+  },
+  {
+    id: 'madda',
+    arabic: 'آ',
+    name: 'Alif maddah',
+    banglaName: 'আলিফ মাদ্দা',
+    english: 'An alif with a wave on top: a long "ā" right at the start.',
+    bangla: 'ওপরে ঢেউ চিহ্নসহ আলিফ: শুরুতেই লম্বা "আ"।',
+    example: 'آمَنَ',
+    clip: 'x-madda',
+  },
+];
+
+// Letters that never join to the letter after them, so they have only two
+// shapes (alone, and joined from the right).
+export const NON_CONNECTORS = new Set(['ا', 'د', 'ذ', 'ر', 'ز', 'و']);
+
+const ZWJ = '‍'; // zero-width joiner: shows a letter's joined shape
+/** A letter's shapes: alone, at the start, in the middle, at the end of a word. */
+export function letterForms(arabic: string) {
+  const joinsLeft = !NON_CONNECTORS.has(arabic);
+  return {
+    isolated: arabic,
+    initial: joinsLeft ? arabic + ZWJ : null,
+    medial: joinsLeft ? ZWJ + arabic + ZWJ : null,
+    final: ZWJ + arabic,
+  };
+}
+
+export type SyllableSound = 'an' | 'in' | 'un' | 'sukun' | 'shadda' | 'aa' | 'ii' | 'uu';
+export interface Syllable {
+  sound: SyllableSound;
+  arabic: string;
+  english: string;
+  bangla: string;
+}
+
+/**
+ * A letter with the marks beyond the three short vowels: the tanween, sukun,
+ * shadda and the long vowels. The Arabic matches what
+ * scripts/generate-alphabet-audio.mjs recorded for each clip
+ * (<slug>-<sound>); the sounds are spelled from the letter's fatha form.
+ */
+export function letterSyllables(l: Letter): Syllable[] {
+  const c = l.arabic;
+  const cons = l.fatha.english.replace(/a$/, ''); // "b", "ḥ", "‘", "" for alif
+  const [bnFatha, ...bnRest] = l.fatha.bangla.split(' ');
+  const tail = bnRest.length ? ' ' + bnRest.join(' ') : '';
+  const bnWith = (form: string, add: string) => form.split(' ')[0] + add + tail;
+  const bnCons = bnFatha.replace(/া$/, '');
+  const special: Record<string, { sukun: string; shadda: string }> = {
+    waw: { sukun: 'আও', shadda: 'আওয়া' },
+    ya: { sukun: 'আই', shadda: 'আইয়া' },
+  };
+
+  if (l.slug === 'alif') {
+    return [
+      { sound: 'an', arabic: 'أً', english: 'an', bangla: 'আন' },
+      { sound: 'in', arabic: 'إٍ', english: 'in', bangla: 'ইন' },
+      { sound: 'un', arabic: 'أٌ', english: 'un', bangla: 'উন' },
+      { sound: 'aa', arabic: 'آ', english: 'ā', bangla: 'আ (দীর্ঘ)' },
+      { sound: 'ii', arabic: 'إِي', english: 'ī', bangla: 'ঈ (দীর্ঘ)' },
+      { sound: 'uu', arabic: 'أُو', english: 'ū', bangla: 'ঊ (দীর্ঘ)' },
+    ];
+  }
+  return [
+    { sound: 'an', arabic: c + 'ًا', english: cons + 'an', bangla: bnWith(l.fatha.bangla, 'ন') },
+    { sound: 'in', arabic: c + 'ٍ', english: cons + 'in', bangla: bnWith(l.kasra.bangla, 'ন') },
+    { sound: 'un', arabic: c + 'ٌ', english: cons + 'un', bangla: bnWith(l.damma.bangla, 'ন') },
+    { sound: 'sukun', arabic: 'أَ' + c + 'ْ', english: 'a' + cons, bangla: (special[l.slug]?.sukun ?? 'আ' + bnCons + '্') + tail },
+    { sound: 'shadda', arabic: 'أَ' + c + 'َّ', english: 'a' + cons + cons + 'a', bangla: (special[l.slug]?.shadda ?? 'আ' + bnCons + '্' + bnCons + 'া') + tail },
+    { sound: 'aa', arabic: c + 'َا', english: cons + 'ā', bangla: bnFatha + ' (দীর্ঘ)' + tail },
+    { sound: 'ii', arabic: c + 'ِي', english: cons + 'ī', bangla: l.kasra.bangla.split(' ')[0] + ' (দীর্ঘ)' + tail },
+    { sound: 'uu', arabic: c + 'ُو', english: cons + 'ū', bangla: l.damma.bangla.split(' ')[0] + ' (দীর্ঘ)' + tail },
+  ];
+}
