@@ -651,20 +651,50 @@ export function mountPlayer(
     c.el.classList.add('on'); c.an && c.an.cancel(); clearInterval(c.tm);
     c.an = gx(c).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.4 }, { transform: 'scale(1.05)', offset: 0.68 }, { transform: 'scale(1.1)', offset: 0.86 }, { transform: 'scale(1.08)' }], { duration: 480, easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' });
     c.w.el.classList.add('cur');
-    if (curV !== c.v) {
+    const newVerse = curV !== c.v;
+    if (newVerse) {
       vEls.forEach((e) => e.classList.toggle('cur', +e.dataset.v === c.v.idx));
       curV = c.v;
-      // Keep the ayah being recited on screen; not while the reader looks at a word.
-      if (!cw && !RM && !au.paused) followVerse(c.v);
     }
+    // Keep the line being recited on screen; not while the reader looks at a
+    // word or has just scrolled away on purpose.
+    if (c.w !== curW) { curW = c.w; if (!cw && !RM && !au.paused) follow(c, newVerse); }
     if (!c.kind) $('strip').textContent = ayahLabel(c.v.n);
   }
-  function followVerse(v) {
-    const el = vEls[v.idx]; if (!el) return;
-    const r = el.getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
-    const top = 80, bottom = dock.top - 12;
-    if (r.top < top || r.top > bottom - 40) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+
+  // ---------- auto-scroll ----------
+  // The visible band: below the site's sticky header, above the sticky dock.
+  let curW = null, userScrollT = 0;
+  const markUserScroll = () => { userScrollT = performance.now(); };
+  on(window, 'wheel', markUserScroll, { passive: true });
+  on(window, 'touchmove', markUserScroll, { passive: true });
+  on(window, 'keydown', (e) => { if (['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) markUserScroll(); });
+  function band() {
+    let top = 12;
+    const hdr = document.querySelector('body > header, header.sticky, [data-site-header]');
+    if (hdr) { const p = getComputedStyle(hdr).position; if (p === 'sticky' || p === 'fixed') top += Math.max(0, hdr.getBoundingClientRect().bottom); }
+    const bottom = Math.min(innerHeight, $('dock').getBoundingClientRect().top) - 12;
+    return { top, bottom };
   }
+  function follow(c, newVerse, force) {
+    if (!force && performance.now() - userScrollT < 2500) return;
+    const { top, bottom } = band(), h = bottom - top;
+    if (h < 80) return;
+    const w = c.w.el.getBoundingClientRect();
+    // A new ayah that fits shows whole, translation included; otherwise
+    // follow the word's line once it leaves the middle of the band.
+    const vEl = vEls[c.v.idx], tr = vEl && vEl.nextElementSibling && vEl.nextElementSibling.matches('[data-tr]') ? vEl.nextElementSibling : null;
+    if (newVerse && vEl) {
+      const v = vEl.getBoundingClientRect(), vb = tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : v.bottom;
+      if (vb - v.top <= h * 0.85) {
+        if (v.top < top || vb > bottom) scrollByPx(v.top - top - Math.max(0, (h - (vb - v.top)) * 0.25));
+        return;
+      }
+    }
+    const lo = top + h * 0.12, hi = bottom - Math.max(w.height * 1.2, h * 0.2);
+    if (w.top < lo || w.bottom > hi) scrollByPx(w.top - (top + h * 0.3));
+  }
+  function scrollByPx(d) { if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: 'smooth' }); }
   function markPast(t) {
     for (const c of all) { const p = c.s <= t && (c.e > c.s || c.s < t); if (p !== c.past) { c.past = p; c.el.classList.toggle('past', p); } }
   }
@@ -701,7 +731,11 @@ export function mountPlayer(
   async function play() {
     try { await au.play(); } catch (e) { $('strip').textContent = S.lang === 'bn' ? 'অডিও চালু করতে আবার চাপুন।' : 'Tap play again to allow audio.'; }
   }
-  on(au, 'play', () => { cb.onPlaying(true); if (!raf) raf = requestAnimationFrame(tick); });
+  on(au, 'play', () => {
+    cb.onPlaying(true); if (!raf) raf = requestAnimationFrame(tick);
+    // Pressing play brings the recitation back into view.
+    userScrollT = 0; if (cur && !cw && !RM) follow(cur, false, true);
+  });
   on(au, 'pause', () => cb.onPlaying(false));
   on(au, 'ended', () => { cb.onPlaying(false); setActive(null); });
   on(au, 'seeked', () => { last = -1; if (au.paused) tick(); });
@@ -848,7 +882,7 @@ export function mountPlayer(
     S.stopAt = null;
     au.currentTime = Math.max(0, n.f);
     if (S.rep) S.repV = n;
-    if (!RM) vEls[n.idx] && vEls[n.idx].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!RM && vEls[n.idx]) { userScrollT = 0; const c0 = all.find((c) => c.v === n); c0 ? follow(c0, true, true) : vEls[n.idx].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
   // ---------- settings ----------
