@@ -41,6 +41,43 @@ export interface DialogueTurn {
   bangla: string;
   // Scenarios only: where the line starts in the scenario's first video.
   startSec?: number;
+  // Scenarios only: the line word by word, from content/line-study.json.
+  study?: LineStudy;
+}
+
+// Part of speech, and the word's role in its sentence.
+export type WordPos = 'n' | 'v' | 'adj' | 'adv' | 'pron' | 'prep' | 'conj' | 'part' | 'q' | 'num' | 'expr' | 'name' | 'dem' | 'intj';
+export type WordFn = 'subj' | 'obj' | 'pred';
+
+export interface StudyWord {
+  arabic: string;
+  transliteration: string;
+  english: string;
+  bangla: string;
+  pos: WordPos;
+  fn?: WordFn;
+  note?: { en: string; bn: string };
+}
+
+export interface DrillOption {
+  arabic: string;
+  transliteration: string;
+  english: string;
+  bangla: string;
+}
+
+// Swap the word at `slot` for another; `{}` in the templates is where it goes.
+export interface LineDrill {
+  slot: number;
+  english: string;
+  bangla: string;
+  transliteration: string;
+  options: DrillOption[]; // [0] is the word the line has
+}
+
+export interface LineStudy {
+  words: StudyWord[]; // one per word of the line, in reading order
+  drill?: LineDrill;
 }
 
 export interface ScenarioVideo {

@@ -1,9 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
 import { ChatDialogue } from '@/components/ChatDialogue';
 import { ScenarioVideos } from '@/components/ScenarioVideos';
+import { LineStudy } from '@/components/LineStudy';
+import { NewWordsGrid } from '@/components/NewWordsGrid';
 import type { Scenario } from '@/types/content';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
@@ -18,6 +21,9 @@ export function ScenarioClient({
   next: { slug: string; title: string } | null;
 }) {
   const t = useT();
+  // The line shown word by word: follows the video, or the learner's pick.
+  const [studyLine, setStudyLine] = useState(0);
+  useEffect(() => setStudyLine(0), [scenario.slug]);
 
   // Every scenario page is this one component; what it shows follows from
   // the scenario's data. With a video, the dialogue sits in the panel beside
@@ -38,17 +44,17 @@ export function ScenarioClient({
       />
 
       {scenario.videos?.length ? (
-        <ScenarioVideos videos={scenario.videos} turns={scenario.turns} />
+        <ScenarioVideos videos={scenario.videos} turns={scenario.turns} onLineChange={setStudyLine} />
       ) : (
         <ChatDialogue turns={scenario.turns} />
       )}
 
+      <LineStudy turns={scenario.turns} current={studyLine} onSelect={setStudyLine} />
+
       {scenario.newWordsNote && (
         <section className="mt-8 card p-6">
           <div className="chip chip-warm mb-3">◆ {t(dict.section.newWords)}</div>
-          <p className="bn read-body mt-1" lang="bn">
-            {scenario.newWordsNote}
-          </p>
+          <NewWordsGrid note={scenario.newWordsNote} />
         </section>
       )}
 

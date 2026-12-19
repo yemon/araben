@@ -4,6 +4,7 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
+import { lineStudy } from '@/lib/lineStudy';
 import { videoUrl } from '@/lib/media';
 import { prisma } from '@/lib/prisma';
 import type {
@@ -239,8 +240,17 @@ export async function getSurah(slug: string): Promise<Surah | undefined> {
 export async function getAllScenarios(): Promise<Scenario[]> {
   return (await snapshot()).scenarios;
 }
+// A scenario's page also gets each line word by word (content/line-study.json).
 export async function getScenario(slug: string): Promise<Scenario | undefined> {
-  return (await getAllScenarios()).find((s) => s.slug === slug);
+  const s = (await getAllScenarios()).find((x) => x.slug === slug);
+  if (!s) return undefined;
+  return {
+    ...s,
+    turns: s.turns.map((t) => {
+      const study = lineStudy(t.arabic);
+      return study ? { ...t, study } : t;
+    }),
+  };
 }
 export async function getBasics(): Promise<Basics> {
   return (await snapshot()).basics;

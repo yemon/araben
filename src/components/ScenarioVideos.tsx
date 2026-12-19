@@ -18,7 +18,16 @@ import { ScenarioLinePanel } from './ScenarioLinePanel';
 
 type Cue = { turn: number; start: number };
 
-export function ScenarioVideos({ videos, turns }: { videos: ScenarioVideo[]; turns: DialogueTurn[] }) {
+export function ScenarioVideos({
+  videos,
+  turns,
+  onLineChange,
+}: {
+  videos: ScenarioVideo[];
+  turns: DialogueTurn[];
+  // Told each time a new line starts playing (the word-by-word section follows it).
+  onLineChange?: (turn: number) => void;
+}) {
   const t = useT();
   const [activeVideo, setActiveVideo] = useState(0);
   const video = videos[activeVideo] ?? videos[0];
@@ -108,6 +117,13 @@ export function ScenarioVideos({ videos, turns }: { videos: ScenarioVideo[]; tur
       v.removeEventListener('ended', onEnded);
     };
   }, [synced, cueAt, video?.url]);
+
+  const activeTurn = synced && cue >= 0 ? cues[cue].turn : null;
+  const onLineChangeRef = useRef(onLineChange);
+  onLineChangeRef.current = onLineChange;
+  useEffect(() => {
+    if (activeTurn !== null) onLineChangeRef.current?.(activeTurn);
+  }, [activeTurn]);
 
   // Switching to an unsynced video clears the line.
   useEffect(() => {
@@ -200,7 +216,7 @@ export function ScenarioVideos({ videos, turns }: { videos: ScenarioVideo[]; tur
           className={switcher ? 'lg:mt-11' : ''}
           turns={turns}
           synced={synced}
-          activeTurn={synced && cue >= 0 ? cues[cue].turn : null}
+          activeTurn={activeTurn}
           position={synced && cue >= 0 ? cue + 1 : null}
           timedCount={cues.length}
           pauseEach={pauseEach}
