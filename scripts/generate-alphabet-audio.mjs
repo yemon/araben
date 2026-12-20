@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Generate the alphabet's pronunciations with ElevenLabs: each letter's name,
 // and its sounds with every haraka — fatha, kasra, damma, the three tanween,
-// sukun, shadda and the long vowels — plus the extra letters (ء ة ى لا آ).
+// sukun, shadda and the long vowels — plus the extra letters (ء ة ى لا آ)
+// and the picture words of the kids' corner.
 //
 // Writes public/audio/alphabet/<id>.mp3 and content/alphabet-audio.json
 // (id → the Arabic that was spoken, plus _voice). Clips already there are
@@ -73,6 +74,9 @@ items.push(
   ['x-lam-alif', 'لَا'],
   ['x-madda', 'آ'],
 );
+// The picture word of each letter in the kids' corner (src/lib/kids/letters.ts).
+const KID_WORDS = ['أَسَد', 'بَطَّة', 'تُفَّاحَة', 'ثَعْلَب', 'جَمَل', 'حُوت', 'خَرُوف', 'دُلْفِين', 'ذُرَة', 'رُمَّان', 'زَرَافَة', 'سَمَكَة', 'شَمْس', 'صَقْر', 'ضِفْدَع', 'طَائِرَة', 'ظَبْي', 'عِنَب', 'غَيْمَة', 'فِيل', 'قَمَر', 'كُرَة', 'لَيْمُون', 'مَوْز', 'نَحْلَة', 'هَدِيَّة', 'وَرْدَة', 'يَد'];
+LETTERS.forEach(([slug], n) => items.push([`kid-${slug}`, KID_WORDS[n]]));
 
 const manifest = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : {};
 const newVoice = manifest._voice !== VOICE_ID;

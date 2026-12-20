@@ -1,0 +1,187 @@
+/* Alifly, the kids' corner (/kids/): the stylesheet of the original app,
+   every rule scoped under .kids so none of it reaches the rest of the site.
+   Fonts: Nunito Bold and Noto Sans Arabic Bold (SIL OFL, see public/kids). */
+@font-face{font-family:KidsNun;src:url(/kids/nunito.woff2) format('woff2');font-display:swap}
+@font-face{font-family:KidsAr;src:url(/kids/arabic.woff2) format('woff2');font-display:block}
+.kids *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.kids{margin:0;background:#88eaff;color:#263665;font: bold 18px KidsNun,var(--font-bangla),sans-serif;--purple:#7546ef;user-select:none}
+.kids::before{content:'';position:fixed;inset:0;background:url(/kids/sky.webp) center/100% 100% no-repeat;z-index:-1}
+.kids button{display:inline-flex;justify-content:center;align-items:center;gap:9px;border:none;border-radius:100px;background:white;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation;transition:transform .18s,background .18s;min-height:46px;min-width:46px}
+.kids button:focus-visible{outline:4px solid #174aab}
+@media(hover:hover){.kids button:hover{transform:translateY(-3px)}}
+.kids button:active{transform:translateY(3px) scale(.96)}
+.kids svg{width:25px;height:25px;flex:none;vertical-align:middle}
+.kids header,.kids nav,.kids .row,.kids .stage,.kids .brand,.kids #stars,.kids .panel,.kids main,.kids .stack{display:flex;align-items:center;justify-content:center}
+.kids header{width:min(92%,1200px);margin:auto;padding:26px 0 0;justify-content:space-between;position:relative}
+.kids .brand{font-size:38px;letter-spacing:-1.8px;color:#5637bc;-webkit-text-stroke:1.5px;gap:7px;text-shadow:0 3px white}
+.kids .brand svg{width:56px;height:56px;animation:k-wiggle 4s infinite}
+.kids nav,.kids .bubble,.kids #stars,.kids .tray{background:white;box-shadow:0 5px 0 #324c8021,0 8px 16px #39529314}
+.kids nav{position:absolute;left:50%;transform:translateX(-50%);padding:6px;border-radius:60px}
+.kids nav button{padding:0 24px;color:#526088}
+.kids nav button:nth-child(2) svg{color:#fa8550}
+.kids nav button:last-child svg{color:#15b995}
+.kids .active,.kids .action{background:var(--purple);color:white;box-shadow:0 4px #5129bd}
+.kids nav .active{box-shadow:inset 0 -3px #5228b5}
+.kids nav button.active svg{color:white}
+.kids .row{gap:14px}
+.kids #stars{height:50px;padding:0 17px;border-radius:50px;font-size:22px;gap:7px}
+.kids #stars svg{width:31px;height:31px}
+.kids .bubble{width:50px;height:50px;color:#51438d}
+.kids main,.kids .stack{flex-direction:column}
+.kids main{padding:clamp(22px,5vh,68px) 12px 32px;gap:clamp(22px,4vh,46px)}
+.kids h1{font-size:clamp(32px,4.8vh,47px);margin:0;line-height:1.18;letter-spacing:-1.1px;-webkit-text-stroke:1.1px;text-shadow:0 3px #ffffffaa;display:flex;align-items:center;gap:14px}
+.kids h1 svg{color:#ffb619;width:36px;height:42px}
+.kids h1 svg:last-child{transform:scaleX(-1)}
+.kids .stage{gap:26px;width:100%}
+.kids .step{height:62px;width:62px;flex:none;color:var(--purple);box-shadow:0 5px #ded7ff,0 8px 16px #25417f21}
+.kids .step svg{width:32px;height:32px}
+.kids .panel{position:relative;background:white;border-radius:40px;padding:16px;width:min(730px,70vw);height:clamp(366px,49vh,470px);box-shadow:0 8px #dce4fc,0 18px 32px #41487928}
+.kids .stack{width:50%;height:100%;gap:10px}
+.kids .art{border-radius:29px;background:#feeedd;gap:2px;padding:10px;color:#703c29}
+.kids .picture{height:68%;width:100%;object-fit:contain;mix-blend-mode:normal;animation:k-float 3.5s ease-in-out infinite;font-size:100px;display:grid;place-items:center}
+.kids [lang=ar]{font-family:KidsAr,sans-serif;font-weight:400;direction:rtl}
+.kids .word{font-size:39px;line-height:1.5}
+.kids .meaning{font-size:20px}
+.kids .large{font-size:clamp(128px,19vh,180px);color:var(--purple);line-height:1;display:grid;place-items:center;height:48%;text-shadow:0 5px #e0d6ff}
+.kids .name{font-size:36px;-webkit-text-stroke:.7px}
+.kids .action{padding:0 26px;min-height:52px;font-size:19px;margin:6px 0 10px}
+.kids .tray{border-radius:28px;padding:14px;gap:12px;display:flex;align-items:center;width:min(860px,93vw);margin-top:8px}
+.kids #strip{display:flex;overflow:auto;scrollbar-width:none;gap:12px;padding:6px 4px 10px;flex:1;scroll-snap-type:x proximity}
+.kids .tile{border-radius:17px;flex:0 0 calc((100% - 96px)/9);height:70px;background:var(--p);color:var(--c);font-size:35px;box-shadow:0 4px color-mix(in srgb,var(--p),var(--c) 18%);position:relative;scroll-snap-align:start}
+.kids .tile.chosen{background:#7849ef;color:white;box-shadow:0 4px #5129bf}
+.kids .tile small{position:absolute;top:-6px;right:-3px;color:#ffbc0a;font:20px Arial;text-shadow:0 1px #d98000}
+.kids #all{border-radius:18px;background:#f1efff;color:#6540d1;flex-direction:column;font-size:14px;gap:3px;width:68px;height:70px}
+.kids dialog{border:0;border-radius:28px;padding:22px;width:min(600px,94vw);color:inherit}
+.kids dialog::backdrop{background:#24245480;backdrop-filter:blur(4px)}
+.kids #grid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin:14px 0}
+.kids dialog .row{justify-content:space-between;font-size:24px}
+.kids canvas{width:min(100%,295px);aspect-ratio:1;touch-action:none;cursor:crosshair}
+.kids .hint{color:#596087;font-size:16px;text-align:center}
+.kids #choices{display:flex;gap:10px;width:90%}
+.kids #choices button{flex:1}
+.kids #toast{background:#27315d;color:white;border-radius:24px;position:fixed;bottom:15px;padding:12px 20px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;z-index:5}
+@keyframes k-float{50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes k-wiggle{45%,55%{transform:rotate(0)}48%{transform:rotate(-10deg)}52%{transform:rotate(10deg)}}
+@keyframes k-pop{from{transform:scale(.93);opacity:.6}}
+@media(max-width:950px){.kids .stage{gap:14px}
+.kids .tile{flex-basis:calc((100% - 72px)/7)}
+.kids nav button{padding:0 14px}}
+@media(max-width:760px){.kids::before{background-size:auto 100%}
+.kids header{padding-top:12px;flex-wrap:wrap;row-gap:12px}
+.kids .brand{font-size:29px}
+.kids .brand svg{width:43px;height:43px}
+.kids nav{position:static;transform:none;width:100%;order:3;padding:4px}
+.kids nav button{flex:1;padding:0 4px;font-size:16px;gap:5px}
+.kids .row{gap:8px}
+.kids #stars,.kids .bubble{height:46px}
+.kids #stars{font-size:18px;padding:0 12px}
+.kids main{padding:21px 10px;gap:20px}
+.kids h1{font-size:29px;gap:8px}
+.kids h1 svg{width:25px;height:32px}
+.kids .stage{position:relative;max-width:550px}
+.kids .panel{width:100%;height:clamp(300px,45svh,390px);border-radius:29px;padding:9px 9px 45px}
+.kids .step{position:absolute;bottom:6px;width:46px;height:46px;background:#f1edff;box-shadow:none;z-index:2}
+.kids .step:first-child{left:13px}
+.kids .step:last-child{right:13px}
+.kids .panel:after{content:attr(data-count);position:absolute;bottom:15px;font-size:16px;color:#61668b}
+.kids .art{border-radius:21px;padding:5px;height:95%}
+.kids .picture{height:59%;font-size:70px}
+.kids .word{font-size:29px}
+.kids .meaning{font-size:15px}
+.kids .large{font-size:clamp(83px,24vw,126px);height:43%}
+.kids .name{font-size:26px}
+.kids .action{padding:0 16px;min-height:46px;font-size:16px;margin:2px 0 7px}
+.kids .tray{padding:6px 9px;gap:6px;border-radius:21px;width:min(100%,550px)}
+.kids .tile{flex-basis:calc((100% - 32px)/5);height:55px;font-size:27px;border-radius:13px}
+.kids #strip{gap:8px}
+.kids #all{height:56px;width:50px;border-radius:14px}
+.kids #all svg{width:21px}
+.kids #grid{grid-template-columns:repeat(5,1fr);gap:9px}
+.kids .panel.game,.kids .panel.trace{height:auto;min-height:370px;flex-direction:column;gap:10px;padding:12px 9px 60px}
+.kids .game .art{width:100%;height:175px}
+.kids .game .picture{height:120px}
+.kids .game .stack,.kids .trace .stack{width:100%}
+.kids .game .name{font-size:22px}
+.kids .trace .stack:first-child{flex-direction:row;height:54px}
+.kids .trace .large{display:none}
+.kids .trace canvas{width:min(220px,70vw)}}
+@media(max-width:374px){.kids .tile{flex-basis:calc((100% - 24px)/4)}
+.kids .meaning{font-size:13px}
+.kids nav svg{width:20px}
+.kids #grid{grid-template-columns:repeat(4,1fr)}}
+@media(prefers-reduced-motion:reduce){.kids *{animation:none!important;transition:none!important}}
+.kids .learn{touch-action:pan-y}
+.kids .art img{border-radius:18px}
+.kids .trace canvas{flex:none}
+.kids .large{font-size:min(17vh,15vw,162px)}
+@media(min-width:761px){.kids .trace canvas{width:min(100%,max(220px,calc(49vh - 145px)),295px)}}
+@media(max-width:760px){.kids .large{font-size:clamp(82px,24vw,120px)}
+.kids .game .art{flex:none}
+.kids .game .picture{max-height:115px}
+.kids .game .stack{height:auto}
+.kids .game .art{height:175px}}
+.kids #games,.kids.playing h1{display:none}
+.kids.playing #games{display:flex;background:#ffffffdf;padding:5px;box-shadow:0 4px #436fb82b;border-radius:26px;gap:4px;max-width:100%}
+.kids #games button{padding:0 20px;font-size:17px;background:transparent}
+.kids #games [aria-pressed=true]{background:#373974;color:white;box-shadow:0 2px 0 #222553}
+.kids.playing main{gap:clamp(15px,2.6vh,28px);padding-top:clamp(18px,3vh,40px)}
+.kids .panel.board{width:min(680px,96vw);height:auto;min-height:0;display:block;padding:20px 30px 12px}
+.kids .board:after{display:none}
+.kids .boardTop,.kids .boardBottom{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kids .boardTop{padding-bottom:12px}
+.kids .boardTop strong{font-size:21px;letter-spacing:-.5px}
+.kids .boardTop span{border-radius:30px;background:#f1edff;color:#6741d9;font-size:17px;padding:6px 14px;white-space:nowrap}
+.kids .boardBottom{margin-top:12px;min-height:50px}
+.kids .boardBottom button{font-size:16px;background:#f0ebff;color:#623bc9;padding:0 18px;flex:none}
+.kids .boardBottom button.won{color:white;background:var(--purple);box-shadow:0 4px #5129bd}
+.kids #msg{font-size:16px;color:#535b84;line-height:1.25}
+.kids .pairs{display:flex;justify-content:space-between;position:relative;--size:clamp(68px,10.3vh,92px)}
+.kids .lane{display:grid;grid-template-rows:repeat(4,var(--size));gap:12px;width:34%;z-index:1}
+.kids .lane:last-child{width:39%}
+.kids .lane button,.kids .memory button{position:relative;border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 4px color-mix(in srgb,var(--bg),var(--ink) 20%);padding:0;touch-action:none;transform:none}
+.kids .lane button{cursor:grab;gap:14px}
+.kids .lane button>*{pointer-events:none}
+.kids .lane button:after{content:'';position:absolute;width:16px;height:16px;right:-10px;background:var(--ink);border-radius:50%;border:3px solid white}
+.kids .lane:last-child button:after{left:-10px}
+.kids .lane button.picked,.kids .lane button.over{outline:3px solid var(--ink);transform:scale(1.025)}
+.kids .lane button.done,.kids .memory button.done{background:#d5f8e9;color:#11775b;cursor:default}
+.kids .lane button.done:before{content:'✓';position:absolute;right:7px;top:3px;color:#098463;font-size:15px}
+.kids .lane button span[lang]{font-size:46px;line-height:1.35}
+.kids .lane:last-child button{--bg:#feeedd;--ink:#d9792c;color:#653c26}
+.kids .lane .picture{height:85%;width:36%;font-size:40px;animation:none;mix-blend-mode:normal;border-radius:14px}
+.kids .pairs svg{pointer-events:none;position:absolute;width:100%;height:100%;inset:0;overflow:visible}
+.kids .pairs path{stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke;stroke-width:6}
+.kids .memory{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kids .memory button{height:clamp(86px,14vh,126px);font-size:40px;color:white;background:linear-gradient(140deg,#9872ff,#7044ec);box-shadow:0 5px #5330bd;touch-action:manipulation}
+.kids .memory button svg{width:48px;height:48px}
+.kids .memory button.open{animation:k-turn .24s;color:#663ad0;background:#eee7ff}
+.kids .memory button.done{box-shadow:0 4px #9fdfcb}
+.kids .memory button span{font-size:48px;line-height:1.4}
+@keyframes k-turn{from{transform:rotateY(85deg)}}
+@media(max-width:600px){.kids #games button{font-size:15px;line-height:1.1;padding:0 10px}
+.kids .panel.board{padding:16px 13px 12px;border-radius:26px}
+.kids .boardTop strong{font-size:17px}
+.kids .boardTop span{font-size:15px;padding:5px 10px}
+.kids .lane{width:26%}
+.kids .lane:last-child{width:37%}
+.kids .lane button{flex-direction:column;gap:0;font-size:14px;border-radius:16px}
+.kids .lane button span[lang]{font-size:34px;line-height:1.45}
+.kids .lane .picture{width:95%;height:64%;font-size:30px}
+.kids .pairs{--size:clamp(70px,10vh,86px)}
+.kids .lane button:after{width:12px;height:12px}
+.kids .lane button.done:before{right:4px;font-size:12px}
+.kids .memory{gap:10px}
+.kids .memory button{border-radius:15px;height:clamp(85px,13vh,110px)}
+.kids .memory button span{font-size:36px}
+.kids #msg{font-size:14px}
+.kids .boardBottom button{font-size:14px;padding:0 12px}}
+
+/* ---- araben.tech additions ---- */
+/* The corner covers the whole screen and scrolls by itself; the site's own
+   header, footer and bottom bar are not rendered on /kids/. */
+.kids{position:fixed;inset:0;z-index:60;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;line-height:normal;isolation:isolate;padding-bottom:env(safe-area-inset-bottom)}
+.kids h1{font-family:inherit}
+.kids .exit{width:auto;white-space:nowrap;height:50px;padding:0 18px 0 14px;color:#d64468;gap:7px;font-size:17px}
+.kids .exit svg{width:22px;height:22px}
+@media(max-width:760px){.kids .exit{height:46px;padding:0 13px 0 10px;font-size:15px}}
+@media(max-width:374px){.kids .exit span{display:none}.kids .exit{padding:0;width:46px}}

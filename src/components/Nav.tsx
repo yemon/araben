@@ -10,6 +10,26 @@ import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
 import { GROUPS, inGroup, inItem, type NavGroup } from '@/lib/navGroups';
 import { Icon } from './icons';
+import { rememberKidsFrom } from '@/lib/kids/lock';
+
+const KIDS = { bn: 'কিডস', en: 'Kids' };
+
+/** Into the kids' corner (Alifly). Bright on purpose: it is a different place. */
+function KidsButton({ from }: { from: string }) {
+  const t = useT();
+  return (
+    <Link
+      href="/kids/"
+      onClick={() => rememberKidsFrom(from)}
+      aria-label={t({ bn: 'কিডস কর্নার: বাচ্চাদের জন্য আরবি হরফ', en: "Kids' corner: Arabic letters for children" })}
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-white no-underline shadow-sm transition-transform hover:-translate-y-px active:scale-95 sm:px-3.5"
+      style={{ background: 'linear-gradient(135deg, #7546ef 0%, #c04ef0 55%, #ff7a59 100%)' }}
+    >
+      <Icon name="star" size={17} strokeWidth={2.2} className="fill-[#ffd24a] text-[#ffd24a]" />
+      <span className="hidden sm:inline lg:hidden xl:inline">{t(KIDS)}</span>
+    </Link>
+  );
+}
 
 function LogoMark({ className = '' }: { className?: string }) {
   return (
@@ -95,7 +115,7 @@ export function Nav() {
       <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-3">
         <Link href="/" className="flex items-center gap-2.5 font-semibold text-lg no-underline text-fg">
           <LogoMark />
-          <span className="xl:hidden">
+          <span className="max-[379px]:hidden lg:hidden">
             araben<span className="text-accent">.tech</span>
           </span>
         </Link>
@@ -103,13 +123,13 @@ export function Nav() {
         <nav ref={navRef} className="hidden lg:flex items-center gap-0.5 ml-2" aria-label="Primary">
           {GROUPS.map((g) => {
             const active = inGroup(g, pathname);
-            const base = `px-3 py-1.5 rounded-lg text-sm transition-colors no-underline flex items-center gap-1 ${
+            const base = `px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors no-underline flex items-center gap-1 ${
               active ? 'text-accent font-semibold' : 'text-fg hover:bg-surface'
             }`;
             if (g.href) {
               return (
                 <Link key={g.id} href={g.href} className={base} aria-current={active ? 'page' : undefined}>
-                  <Icon name={g.icon} size={16} className="hidden xl:block" />
+                  <Icon name={g.icon} size={16} className="hidden 2xl:block" />
                   {t(g.label)}
                 </Link>
               );
@@ -130,7 +150,7 @@ export function Nav() {
                     }
                   }}
                 >
-                  <Icon name={g.icon} size={16} className="hidden xl:block" />
+                  <Icon name={g.icon} size={16} className="hidden 2xl:block" />
                   {t(g.label)}
                   <Chevron open={isOpen} />
                 </button>
@@ -167,6 +187,7 @@ export function Nav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <KidsButton from={pathname} />
           <div className="hidden md:block">
             <LangSwitcher />
           </div>
@@ -198,6 +219,22 @@ export function Nav() {
       {open && (
         <nav className="lg:hidden max-h-[calc(100dvh-4rem-var(--bnav))] overflow-y-auto border-t border-border bg-surface" aria-label="Mobile primary">
           <ul className="px-4 py-2 divide-y divide-[color:var(--border-2)]">
+            <li className="py-2.5">
+              <Link
+                href="/kids/"
+                className="flex items-center gap-3 py-1 no-underline text-fg"
+                onClick={() => {
+                  rememberKidsFrom(pathname);
+                  setOpen(false);
+                }}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: 'linear-gradient(135deg, #7546ef, #c04ef0)' }}>
+                  <Icon name="star" size={17} className="fill-[#ffd24a] text-[#ffd24a]" />
+                </span>
+                <span className="font-semibold">{t({ bn: 'কিডস কর্নার', en: "Kids' corner" })}</span>
+                <span className="ml-auto text-right text-xs text-muted">{t({ bn: 'ছবি, লেখা আর খেলায় হরফ', en: 'Letters with pictures & games' })}</span>
+              </Link>
+            </li>
             {GROUPS.map((g) => (
               <li key={g.id} className="py-2.5">
                 {g.href ? (

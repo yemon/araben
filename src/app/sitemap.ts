@@ -38,6 +38,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/surahs/',
     '/quran/',
     '/practice/trace/',
+    '/kids/',
+    '/quran-words/',
     '/roots/',
     '/hidden/',
     '/search/',

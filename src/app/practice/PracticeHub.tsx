@@ -5,6 +5,7 @@ import { PageIntro } from '@/components/PageIntro';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useT } from '@/lib/i18n/t';
 import { Icon, type IconName } from '@/components/icons';
+import { rememberKidsFrom } from '@/lib/kids/lock';
 
 const GAMES: { href: string; icon: IconName; title: { en: string; bn: string }; body: { en: string; bn: string } }[] = [
   {
@@ -46,6 +47,22 @@ export function PracticeHub() {
         titleKey={{ en: 'Games & practice', bn: 'গেম ও অনুশীলন' }}
         leadKey={{ en: 'Short games for the letters: hearing them, reading them and writing them.', bn: 'হরফ নিয়ে ছোট ছোট খেলা: শোনা, পড়া আর লেখা।' }}
       />
+      <Link
+        href="/kids/"
+        onClick={() => rememberKidsFrom('/practice/')}
+        className="mb-3 flex items-center gap-4 rounded-2xl p-4 text-white no-underline shadow-md transition-transform hover:-translate-y-0.5 sm:mb-4 sm:p-5"
+        style={{ background: 'linear-gradient(135deg, #7546ef 0%, #c04ef0 55%, #ff7a59 100%)' }}
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+          <Icon name="star" size={26} className="fill-[#ffd24a] text-[#ffd24a]" />
+        </span>
+        <span className="min-w-0">
+          <span className={`block text-lg font-semibold ${lang === 'en' ? '' : 'bn'}`}>{t({ en: "Alifly — the kids' corner", bn: 'আলিফ্লাই — কিডস কর্নার' })}</span>
+          <span className={`mt-0.5 block text-sm text-white/85 ${lang === 'en' ? '' : 'bn'}`}>
+            {t({ en: 'Letters with pictures, tracing and games, for children. Full screen; leave with Exit.', bn: 'ছবি, লেখা আর খেলায় হরফ—বাচ্চাদের জন্য। পুরো স্ক্রিনে খোলে; বের হতে “বের হও” চাপো।' })}
+          </span>
+        </span>
+      </Link>
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         {GAMES.map((g) => (
           <Link key={g.href} href={g.href} className="card card-hover flex items-start gap-4 p-4 no-underline text-fg sm:p-5">

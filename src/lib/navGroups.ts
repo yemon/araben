@@ -47,6 +47,7 @@ export const GROUPS: NavGroup[] = [
     items: [
       { href: '/surahs/', label: dict.nav.surahs, hint: dict.navHint.surahs, icon: 'scroll' },
       { href: '/quran/', label: dict.nav.quran, hint: dict.navHint.quran, icon: 'wave' },
+      { href: '/quran-words/', label: { bn: 'কুরআনের ৫০০ শব্দ', en: '500 common words' }, hint: { bn: 'কুরআনের ৭৭% এই শব্দগুলোই', en: '77% of the Quran’s text' }, icon: 'listCheck' },
     ],
   },
   {

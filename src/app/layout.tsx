@@ -10,6 +10,7 @@ import { fontVariables } from '@/lib/fonts';
 import { BottomNav } from '@/components/BottomNav';
 import { Pwa } from '@/components/Pwa';
 import { pwaInitScript, THEME_COLORS } from '@/lib/pwa';
+import { kidsInitScript } from '@/lib/kids/lock';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -109,6 +110,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* The default sepia theme's colour; the theme script sets the visitor's. */}
         <meta name="theme-color" content={THEME_COLORS.sepia} />
+        {/* First: in the kids' corner, every other page leads back to it. */}
+        <script dangerouslySetInnerHTML={{ __html: kidsInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: pwaInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: langInitScript }} />
