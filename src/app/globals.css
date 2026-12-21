@@ -571,3 +571,80 @@ html[lang='bn'] .read-body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Home page (HomeClient)
+------------------------------------------------------------------ */
+/* The hero's word pair: the page's one moving thing. */
+@keyframes bridge-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
+}
+.home .bridge-word {
+  animation: bridge-in 0.45s ease-out;
+}
+/* The four steps, joined by a line: down the left on a phone, across on a desk. */
+.home .steps::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  background: var(--border);
+}
+@media (min-width: 768px) {
+  .home .steps::before {
+    left: 18px;
+    right: 18px;
+    top: 17px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+}
+.home .step-n {
+  z-index: 1;
+}
+/* The Quran band: the page's colours turned over, in every theme. */
+.home .quran-band {
+  --band-line: color-mix(in oklab, var(--bg) 22%, var(--fg));
+  --band-accent: color-mix(in oklab, var(--accent) 55%, var(--bg));
+  background: var(--fg);
+  color: var(--bg);
+}
+.home .quran-band .band-muted {
+  color: color-mix(in oklab, var(--bg) 72%, var(--fg));
+}
+.home .quran-band .quran-ar {
+  font-family: var(--font-arabic);
+  font-weight: 700;
+  direction: rtl;
+}
+.home .quran-band .band-btn {
+  background: var(--bg);
+  color: var(--fg);
+}
+.home .quran-band .band-btn:hover {
+  color: var(--accent);
+}
+.home .quran-band a:focus-visible {
+  outline: 2px solid var(--band-accent);
+  outline-offset: 3px;
+}
+/* The kids' corner keeps Alifly's own colours. */
+.home .kids-panel {
+  background: linear-gradient(140deg, #7546ef 0%, #a64ff0 55%, #ff7a59 120%);
+  box-shadow: 0 18px 40px -18px rgba(117, 70, 239, 0.6);
+}
+.home .kids-panel:hover {
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .bridge-word {
+    animation: none;
+  }
+}

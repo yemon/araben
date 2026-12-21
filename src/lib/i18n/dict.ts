@@ -7,16 +7,16 @@ export type Lang = 'bn' | 'en';
 export const dict = {
   site: {
     tagline: {
-      bn: 'বাংলাভাষী শিক্ষার্থীর জন্য শান্ত, ধাপে ধাপে আরবি শেখার গাইড। কথোপকথন, ছোট সূরা, আর মূল-শব্দের কারখানা—একসাথে।',
-      en: 'A calm, self-paced guide to Arabic for Bangla and English speakers — conversation, short surahs, and the root system that powers the language.',
+      bn: 'বাংলাভাষীদের জন্য আরবি শেখার পূর্ণাঙ্গ প্ল্যাটফর্ম: উচ্চারণসহ বর্ণমালা, সহজ ব্যাকরণ, বাস্তব কথোপকথন, শব্দে শব্দে কুরআন আর মূল-শব্দের পরিবার।',
+      en: 'A complete Arabic course for Bangla and English speakers: the alphabet with audio, clear grammar, real conversations, the Quran word by word, and root families.',
     },
     title: {
       bn: 'আরাবেন.টেক — বাংলায় আরবি শেখো',
       en: 'araben.tech — Learn Arabic for Bangla & English speakers',
     },
     shortTagline: {
-      bn: 'শব্দে শব্দে আরবি চেনো।',
-      en: 'Get to know Arabic, word by word.',
+      bn: 'বাংলায় আরবি শেখো, প্রথম হরফ থেকে কুরআন পর্যন্ত',
+      en: 'Learn Arabic in Bangla, from the first letter to the Quran',
     },
   },
 
@@ -49,37 +49,6 @@ export const dict = {
     search: { bn: 'যেকোনো শব্দ', en: 'Find any word' },
     practice: { bn: 'হাতে-কলমে শেখো', en: 'Interactive learning' },
     traceGame: { bn: 'আরবি শব্দ লেখো', en: 'Trace Arabic words' },
-  },
-
-  hero: {
-    startCta: {
-      bn: 'সালাম থেকে শুরু করো →',
-      en: 'Start with greetings →',
-    },
-    scenarioCta: {
-      bn: 'বাস্তব দৃশ্য দেখো',
-      en: 'Try a real scenario',
-    },
-    greeting: {
-      bn: 'আসসালামু আলাইকুম',
-      en: 'Peace be upon you',
-    },
-    heroLead: {
-      bn: 'বাংলাভাষী শিক্ষার্থীর জন্য একটি শান্ত, ধাপে ধাপে সাজানো গাইড।',
-      en: 'A quiet, self-paced guide for Bangla and English speakers.',
-    },
-    heroLead2: {
-      bn: 'মূল ফোকাস',
-      en: 'Focus:',
-    },
-    heroLead3: {
-      bn: 'বেসিক কথোপকথন',
-      en: 'basic conversation',
-    },
-    heroLead4: {
-      bn: '— যেটি ছোট সূরার শব্দভাণ্ডার আর মূল-শব্দের সিস্টেম দিয়ে দৃঢ় করা।',
-      en: ", backed by the Qur'an's short surahs and the root system that unlocks the language.",
-    },
   },
 
   path: {
@@ -147,32 +116,6 @@ export const dict = {
         `${n} words indexed — Arabic, transliteration, English, or Bangla.`,
     },
     searchCount: { bn: 'ফাজি সার্চ', en: 'Fuzzy search' },
-  },
-
-  featured: {
-    wordTitle: { bn: 'একটা শব্দ, খুঁটিয়ে', en: 'A single word, unwrapped' },
-    wordDesc: {
-      bn: 'প্রতিটা শব্দের নিজস্ব পাতা—অর্থ, কোথায় ব্যবহৃত, একই মূল থেকে জন্মানো শব্দ। ছুঁয়ে দেখো:',
-      en:
-        'Every word has its own page — meaning, appearances, related words, and a root link when there is one. Try one:',
-    },
-    readTitle: { bn: 'যেভাবে খুশি পড়ো', en: 'Read it your way' },
-    readDesc: {
-      bn: 'তিনটি রিডিং মুড — উপরের টগল থেকে যেকোনো সময় বদলাও।',
-      en: 'Three reading moods — toggle from the top bar any time.',
-    },
-    themeLight: {
-      bn: 'উষ্ণ অফ-হোয়াইট, উজ্জ্বল কনট্রাস্ট।',
-      en: 'Warm off-white, high contrast.',
-    },
-    themeDark: {
-      bn: 'নরম চারকোল—রাতে চোখ আরাম পায়।',
-      en: 'Soft charcoal — easier on your eyes at night.',
-    },
-    themeSepia: {
-      bn: 'কাগজ-ক্রিম আর উষ্ণ বাদামি—লম্বা পড়ার জন্য। ডিফল্ট।',
-      en: 'Paper-cream with warm brown — the classic long-read. Default.',
-    },
   },
 
   grammar: {
@@ -324,25 +267,10 @@ export const dict = {
     },
   },
 
-  home: {
-    pageBasics: { bn: 'বেসিক পাতা', en: 'Basics' },
-    pageScenarios: { bn: 'বাস্তব দৃশ্য পাতা', en: 'Scenarios' },
-    pageSurahs: { bn: 'সূরার তালিকা', en: 'Surahs' },
-    startHere: {
-      bn: 'কথা বলার জন্য এখান থেকে শুরু',
-      en: 'Start here to speak',
-    },
-    supportedBy: {
-      bn: 'সমৃদ্ধ করবে',
-      en: 'Deepen with',
-    },
-  },
-
   footer: {
     tagline: {
-      bn: 'বাংলাভাষীর জন্য আরবি শেখার একটা নিরিবিলি জায়গা। বর্ণমালা থেকে কথোপকথন, কুরআনের শব্দ থেকে মূল-শব্দের পরিবার—সবটা এক ছাদের নিচে।',
-      en:
-        "A quiet place to learn Arabic — from the alphabet to everyday talk, from Qur'anic words to the root families that tie them together.",
+      bn: 'বাংলাভাষীদের জন্য আরবি শেখার পূর্ণাঙ্গ ঠিকানা: বর্ণমালা ও ব্যাকরণ থেকে দৈনন্দিন কথোপকথন, কুরআনের শব্দভান্ডার ও তিলাওয়াত পর্যন্ত।',
+      en: 'Arabic for Bangla speakers, from the alphabet and grammar to everyday conversation, Quranic vocabulary and recitation.',
     },
     learnHead: { bn: 'শেখা', en: 'Learn' },
     toolsHead: { bn: 'টুল', en: 'Tools' },

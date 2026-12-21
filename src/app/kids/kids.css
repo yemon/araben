@@ -185,3 +185,8 @@
 .kids .exit svg{width:22px;height:22px}
 @media(max-width:760px){.kids .exit{height:46px;padding:0 13px 0 10px;font-size:15px}}
 @media(max-width:374px){.kids .exit span{display:none}.kids .exit{padding:0;width:46px}}
+/* Language switch: shows the language it switches to. */
+.kids .lang{font-size:17px;color:#5637bc;padding:0 4px}
+.kids .lang[lang=bn]{font-family:var(--font-bangla),KidsNun,sans-serif}
+/* A phone keeps the header to one line: the star stands for the name. */
+@media(max-width:430px){.kids .brand span{display:none}.kids .row{gap:6px}}

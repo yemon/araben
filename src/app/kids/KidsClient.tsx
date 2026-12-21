@@ -15,7 +15,9 @@ import { KIDS_FLAG, KIDS_FROM } from '@/lib/kids/lock';
 export function KidsClient() {
   const ref = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof startKids> | null>(null);
-  const { lang } = useLang();
+  const { lang, setLang } = useLang();
+  const setLangRef = useRef(setLang);
+  setLangRef.current = setLang;
   const router = useRouter();
   const langRef = useRef(lang);
   langRef.current = lang;
@@ -51,7 +53,7 @@ export function KidsClient() {
       else router.replace(from);
     };
 
-    api.current = startKids(ref.current!, { lang: langRef.current, onExit: exit });
+    api.current = startKids(ref.current!, { lang: langRef.current, onExit: exit, onLang: (l) => setLangRef.current(l) });
     return () => {
       window.removeEventListener('popstate', onPop);
       api.current?.destroy();

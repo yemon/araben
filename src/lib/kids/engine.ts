@@ -92,6 +92,9 @@ const STR = {
   close: { en: 'Close', bn: 'বন্ধ করো' },
   exit: { en: 'Exit', bn: 'বের হও' },
   exitHint: { en: 'Tap Exit to leave', bn: 'বের হতে “বের হও” চাপো' },
+  // The language switch shows the language it switches to.
+  otherLang: { en: 'বাং', bn: 'EN' },
+  otherLangLabel: { en: 'বাংলায় দেখাও', bn: 'Switch to English' },
   stars: { en: 'Stars earned', bn: 'পাওয়া তারা' },
   prev: { en: 'Previous letter', bn: 'আগের হরফ' },
   nextLetter: { en: 'Next letter', bn: 'পরের হরফ' },
@@ -134,12 +137,12 @@ function mix<T>(items: T[]) {
   return items;
 }
 
-const TEMPLATE = `<header><div class="brand"></div><nav></nav><div class="row"><div id="stars"></div><button id="sound" class="bubble"></button><button class="bubble exit" data-act="exit"></button></div></header>
+const TEMPLATE = `<header><div class="brand"></div><nav></nav><div class="row"><div id="stars"></div><button id="sound" class="bubble"></button><button class="bubble lang" data-act="lang"></button><button class="bubble exit" data-act="exit"></button></div></header>
 <main><h1></h1><div id="games" role="group"></div><div class="stage"><button class="step" data-step="-1"></button><section class="panel" aria-live="polite"></section><button class="step" data-step="1"></button></div>
 <div class="tray"><div id="strip"></div><button id="all"></button></div></main>
 <dialog><div class="row"><span id="dlgTitle"></span><button data-act="close">✕</button></div><div id="grid"></div></dialog><div role="status" id="toast" hidden></div>`;
 
-export function startKids(root: HTMLElement, opts: { lang: KidsLang; onExit: () => void }) {
+export function startKids(root: HTMLElement, opts: { lang: KidsLang; onExit: () => void; onLang: (l: KidsLang) => void }) {
   let lang = opts.lang;
   const tr = <K extends keyof typeof STR>(k: K): (typeof STR)[K]['en'] => (STR[k] as Record<KidsLang, unknown>)[lang] as (typeof STR)[K]['en'];
 
@@ -236,7 +239,10 @@ export function startKids(root: HTMLElement, opts: { lang: KidsLang; onExit: () 
 
   // ---------- chrome ----------
   function labels() {
-    $('.brand').innerHTML = star(true) + 'Alifly';
+    $('.brand').innerHTML = star(true) + '<span>Alifly</span>';
+    $('.lang').textContent = tr('otherLang');
+    $('.lang').setAttribute('aria-label', tr('otherLangLabel'));
+    $('.lang').setAttribute('lang', lang === 'en' ? 'bn' : 'en');
     $('nav').innerHTML = tr('modes')
       .map((m, n) => `<button data-mode="${n}">${icon(MODE_ICONS[n])}${m}</button>`)
       .join('');
@@ -639,6 +645,9 @@ export function startKids(root: HTMLElement, opts: { lang: KidsLang; onExit: () 
       round++;
       target = (target + 1) % 28;
       render();
+    } else if (d.act === 'lang') {
+      chime();
+      opts.onLang(lang === 'en' ? 'bn' : 'en');
     } else if (d.act === 'exit') {
       stopSound();
       opts.onExit();

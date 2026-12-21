@@ -158,7 +158,7 @@ export function QuranWordsClient({ words, total }: { words: QWord[]; total: numb
 
   const catCount = (c: QWord['cat']) => words.filter((w) => w.cat === c).length;
   const chip = (active: boolean) =>
-    `inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+    `inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors ${
       active ? 'border-[color:var(--accent)] bg-accent-soft text-accent' : 'border-border bg-surface text-fg-2 hover:text-fg'
     }`;
 
@@ -174,26 +174,30 @@ export function QuranWordsClient({ words, total }: { words: QWord[]; total: numb
         lead={t(L.lead)}
       />
 
-      {/* Coverage */}
-      <section className="card mb-5 p-4 sm:p-5" aria-live="polite">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <div className="display text-4xl tabular-nums text-accent">{coverage.toFixed(1)}%</div>
-            <div className={`text-sm text-fg-2 ${bnCls}`}>{t(L.coverage)}</div>
+      {/* Coverage, search and filters: one compact panel that stays on top
+          while the list scrolls under it. */}
+      <div
+        className="sticky top-[4.1rem] z-20 -mx-4 mb-3 space-y-2 border-b border-border/60 px-4 pb-2 pt-2.5 backdrop-blur-lg"
+        style={{ background: 'color-mix(in oklab, var(--bg) 90%, transparent)' }}
+      >
+        <div className="flex items-center gap-3" aria-live="polite">
+          <div className="shrink-0 leading-none">
+            <span className="display text-2xl tabular-nums text-accent">{coverage.toFixed(1)}%</span>
           </div>
-          <div className={`text-right text-sm text-muted ${bnCls}`}>{t(L.known)(known.size)}</div>
+          <div className="min-w-0 flex-1">
+            <div className={`mb-1 flex justify-between gap-2 text-[11.5px] leading-tight text-muted ${bnCls}`}>
+              <span className="truncate">{t(L.coverage)}</span>
+              <span className="shrink-0 tabular-nums">{known.size}/500</span>
+            </div>
+            <div className="relative h-2 overflow-hidden rounded-full bg-[color:var(--bg-2)]" title={t(L.known)(known.size)}>
+              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${coverage}%`, background: 'var(--gradient-accent)' }} />
+              {/* Where each hundred words gets you, if you know them all. */}
+              {[1, 2, 3, 4, 5].map((b) => (
+                <span key={b} className="absolute top-0 h-full w-px bg-[color:var(--fg)] opacity-25" style={{ left: `${words[b * BLOCK - 1].cum}%` }} />
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="relative mt-3 h-3 overflow-hidden rounded-full bg-[color:var(--bg-2)]">
-          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${coverage}%`, background: 'var(--gradient-accent)' }} />
-          {/* Where each hundred words gets you, if you know them all. */}
-          {[1, 2, 3, 4, 5].map((b) => (
-            <span key={b} className="absolute top-0 h-full w-px bg-[color:var(--fg)] opacity-25" style={{ left: `${words[b * BLOCK - 1].cum}%` }} />
-          ))}
-        </div>
-      </section>
-
-      {/* Controls */}
-      <div className="sticky top-[4.1rem] z-20 -mx-4 mb-3 space-y-2 border-b border-border/60 px-4 py-2 backdrop-blur-lg" style={{ background: 'color-mix(in oklab, var(--bg) 88%, transparent)' }}>
         <div className="flex gap-2">
           <label className="relative flex-1">
             <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -202,16 +206,18 @@ export function QuranWordsClient({ words, total }: { words: QWord[]; total: numb
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t(L.search)}
-              className={`h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-[15px] text-fg outline-none focus:border-[color:var(--accent)] ${bnCls}`}
+              aria-label={t(L.search)}
+              className={`h-9 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-[15px] text-fg outline-none focus:border-[color:var(--accent)] ${bnCls}`}
             />
           </label>
           <button
             type="button"
             onClick={() => setDeck(shown.filter((w) => !known.has(w.rank)))}
-            className="btn btn-primary inline-flex h-10 shrink-0 items-center gap-1.5 px-3.5 text-sm"
+            aria-label={t(L.cards)}
+            className="btn btn-primary inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm"
           >
             <Icon name="layers" size={16} />
-            <span className={bnCls}>{t(L.cards)}</span>
+            <span className={`hidden sm:inline ${bnCls}`}>{t(L.cards)}</span>
           </button>
         </div>
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -224,13 +230,11 @@ export function QuranWordsClient({ words, total }: { words: QWord[]; total: numb
               <span className="text-[11px] opacity-60">{catCount(c)}</span>
             </button>
           ))}
-          <span className="mx-1 w-px shrink-0 bg-border" aria-hidden />
           <button type="button" className={chip(hideKnown)} aria-pressed={hideKnown} onClick={() => setHideKnown((v) => !v)}>
             <Icon name="eye" size={14} />
             <span className={bnCls}>{t(L.hideKnown)}</span>
           </button>
-        </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="mx-0.5 w-px shrink-0 bg-border" aria-hidden />
           <button type="button" className={chip(block === 0)} onClick={() => setBlock(0)}>
             1–500
           </button>
