@@ -96,7 +96,7 @@ export default function TraceGameHeader({
   return (
     <div className="w-full flex items-center gap-3 shrink-0">
       <TraceNavButtons backHref={backHref} />
-      <div className="flex-1 min-w-0 bg-surface/70 backdrop-blur-sm rounded-2xl px-4 py-2 shadow border-2 border-[#b8ddd8]">
+      <div className="flex-1 min-w-0 bg-[color-mix(in_oklab,var(--surface)_70%,transparent)] backdrop-blur-sm rounded-2xl px-4 py-2 shadow border-2 border-[#b8ddd8]">
         {/* truncate + min-w-0 keeps the title on one line, so a long name
             shortens with an ellipsis instead of doubling the header. */}
         <p className="text-base font-black text-accent text-center truncate min-w-0">

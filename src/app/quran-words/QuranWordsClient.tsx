@@ -177,7 +177,7 @@ export function QuranWordsClient({ words, total }: { words: QWord[]; total: numb
       {/* Coverage, search and filters: one compact panel that stays on top
           while the list scrolls under it. */}
       <div
-        className="sticky top-[4.1rem] z-20 -mx-4 mb-3 space-y-2 border-b border-border/60 px-4 pb-2 pt-2.5 backdrop-blur-lg"
+        className="sticky top-[4.1rem] z-20 -mx-4 mb-3 space-y-2 border-b border-border px-4 pb-2 pt-2.5 backdrop-blur-lg"
         style={{ background: 'color-mix(in oklab, var(--bg) 90%, transparent)' }}
       >
         <div className="flex items-center gap-3" aria-live="polite">

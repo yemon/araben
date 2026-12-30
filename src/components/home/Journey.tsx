@@ -5,140 +5,169 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LETTERS } from '@/lib/alphabet';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useT } from '@/lib/i18n/t';
-import { readList, readNumber, useVisits } from '@/lib/progress';
+import { readList, readNumber, setDone, useDone } from '@/lib/progress';
 import { Icon } from '@/components/icons';
 import { LanternMark, SCENE, SceneArt, type Layout } from './SceneArt';
 
 /**
  * The home page's hero: the way from the alphabet to conversation as a road
  * through a desert town, in five stops. Each stop fills a ring and earns up
- * to three stars from what the visitor has done on this device (pages
- * opened, game scores, words ticked, lib/progress.ts); a lantern hangs over
- * the stop they are at, and Continue takes them to their next lesson. The
- * mosque on the skyline is the Quran, a road of its own.
+ * to three stars from what the learner has finished on this device: items
+ * they ticked as learned, game scores, letters traced (lib/progress.ts). A
+ * lantern hangs over the stop they are at, and the main button names their
+ * next lesson. The mosque on the skyline is the Quran, a road of its own.
  */
 
 type Bi = { bn: string; en: string };
-type Part = { label: Bi; done: number; total: number };
-type Stage = { id: string; glyph: string; title: Bi; desc: Bi; index: string; next: string; parts: Part[]; p: number };
+/** Something the learner can tick off: a letter, a topic, a chapter… */
+type Item = { id: string; label: string; ar?: string; href: string };
+/** One measure of a stop. `pass` is the score that counts as done (games). */
+type Part = { label: Bi; done: number; total: number; pass?: number; items?: Item[]; grid?: boolean };
+/** Where the main button goes, and what it says: the verb and the lesson. */
+type Next = { href: string; verb: Bi; item: string };
+type Stage = { id: string; glyph: string; title: Bi; desc: Bi; index: string; next: Next; parts: Part[]; p: number };
 
-export type JourneyLists = { basics: string[]; grammar: string[]; scenarios: string[]; surahs: string[] };
+type Named = { slug: string; bn: string; en: string };
+export type JourneyLists = { basics: Named[]; grammar: Named[]; scenarios: Named[]; surahs: Named[] };
 
 const BN = '০১২৩৪৫৬৭৮৯';
 const bnNum = (n: number | string) => String(n).replace(/\d/g, (d) => BN[+d]);
 const stars = (p: number) => (p >= 1 ? 3 : p >= 2 / 3 ? 2 : p >= 1 / 3 ? 1 : 0);
+const PASS = 8; // out of 10 in a listening game
 
 const L = {
   kicker: { bn: 'رِحْلَةُ الْعَرَبِيَّةِ', en: 'رِحْلَةُ الْعَرَبِيَّةِ' },
   h1: { bn: 'বাংলায় আরবি শেখো, প্রথম হরফ থেকে কথোপকথন পর্যন্ত', en: 'Learn Arabic in Bangla, from the first letter to conversation' },
   lead: {
-    bn: 'পাঁচটি ধাপের পথ। প্রতিটি পাঠে তারা জমবে, আর যেখানে থেমেছিলে সেখান থেকেই আবার শুরু করতে পারবে।',
-    en: 'A road in five stages. Every lesson earns stars, and you can always pick up where you left off.',
+    bn: 'পাঁচটি ধাপের পথ। প্রতিটি পাঠ শেষে “শিখেছি” টিক দাও; তারা জমবে, আর পরের পাঠ নিজেই সামনে আসবে।',
+    en: 'A road in five stages. Tick “learned” at the end of each lesson: you earn stars, and the next lesson is always one tap away.',
   },
   level: { bn: (n: number) => `ধাপ ${bnNum(n)}/৫`, en: (n: number) => `Stage ${n} of 5` },
-  journey: { bn: 'তোমার যাত্রা', en: 'Your journey' },
   starsOf: { bn: (n: number) => `${bnNum(n)}/১৫ তারা`, en: (n: number) => `${n}/15 stars` },
-  start: { bn: 'যাত্রা শুরু করো', en: 'Start the journey' },
-  cont: { bn: 'চালিয়ে যাও', en: 'Continue' },
-  nextUp: { bn: 'পরের পাঠ', en: 'Next lesson' },
   saved: { bn: 'অগ্রগতি এই ডিভাইসেই জমা থাকে।', en: 'Progress is kept on this device.' },
-  open: { bn: 'এই ধাপে যাও', en: 'Go to this stage' },
-  revisit: { bn: 'আবার দেখো', en: 'Revisit' },
+  finished: { bn: 'পাঁচটি ধাপই শেষ। এবার কুরআনের পথে চলো।', en: 'All five stages done. Try the Quran next.' },
   all: { bn: 'সব দেখো', en: 'See all' },
   close: { bn: 'বন্ধ করো', en: 'Close' },
   here: { bn: 'তুমি এখানে', en: 'You are here' },
   swipe: { bn: 'পথ ধরে সরিয়ে দেখো', en: 'Swipe along the road' },
   stage: { bn: (n: number) => `ধাপ ${bnNum(n)}`, en: (n: number) => `Stage ${n}` },
+  tickHint: { bn: 'যেটা শিখেছ তাতে টিক দাও', en: 'Tick what you have learned' },
+  bestOf: { bn: (b: number) => `সেরা স্কোর ${bnNum(b)}/১০, পাস ${bnNum(PASS)}`, en: (b: number) => `Best ${b}/10, pass at ${PASS}` },
+  markItem: { bn: (x: string, on: boolean) => `${x}: ${on ? 'শেখা হয়েছে' : 'শেখা বাকি'}`, en: (x: string, on: boolean) => `${x}: ${on ? 'learned' : 'not yet'}` },
 };
 
-function buildStages(lists: JourneyLists, visits: Record<string, number>, nums: { listen: number; match: number; known: number }) {
-  const seen = (p: string) => !!visits[p];
-  const letters = LETTERS.map((l) => l.slug);
-  const firstUnseen = (slugs: string[], path: (s: string) => string, fallback: string) => {
-    const s = slugs.find((x) => !seen(path(x)));
-    return s ? path(s) : fallback;
-  };
-  const count = (slugs: string[], path: (s: string) => string) => slugs.filter((x) => seen(path(x))).length;
-  const frac = (parts: Part[]) => parts.reduce((n, x) => n + Math.min(1, x.total ? x.done / x.total : 0), 0) / parts.length;
+function buildStages(lists: JourneyLists, done: Record<string, number>, nums: { listen: number; match: number; known: number }, lang: 'bn' | 'en') {
+  const name = (n: Named) => (lang === 'en' ? n.en : n.bn);
+  const items = (kind: string, list: Named[], href: (s: string) => string): Item[] => list.map((n) => ({ id: `${kind}:${n.slug}`, label: name(n), href: href(n.slug) }));
+  const count = (xs: Item[]) => xs.filter((x) => done[x.id]).length;
+  const firstOpen = (xs: Item[]) => xs.find((x) => !done[x.id]);
+  const frac = (parts: Part[]) => parts.reduce((n, x) => n + Math.min(1, x.total ? x.done / (x.pass ?? x.total) : 0), 0) / parts.length;
 
-  const letterPage = (s: string) => `/alphabet/${s}/`;
-  const tracePage = (s: string) => `/practice/trace/letter-${s}/`;
+  // A letter's name in the reader's language: আলিফ, or Alif.
+  const letterName = (l: (typeof LETTERS)[number]) => (lang === 'en' ? l.name : l.banglaSound.split(' (')[0]);
+  const letterItems: Item[] = LETTERS.map((l) => ({ id: `letter:${l.slug}`, label: letterName(l), ar: l.arabic, href: `/alphabet/${l.slug}/` }));
+  const traceItems: Item[] = LETTERS.map((l) => ({ id: `trace:${l.slug}`, label: letterName(l), ar: l.arabic, href: `/practice/trace/letter-${l.slug}/` }));
+  const basics = items('basics', lists.basics, (s) => `/basics/${s}/`);
+  const grammar = items('grammar', lists.grammar, (s) => `/grammar/${s}/`);
+  const talks = items('scenario', lists.scenarios, (s) => `/scenarios/${s}/`);
+  const surahs = items('surah', lists.surahs, (s) => `/surahs/${s}/`);
   const listen = Math.min(10, nums.listen),
     match = Math.min(10, nums.match);
+
+  // The next lesson in a list of items, or the stop's own page when all are done.
+  const nextIn = (xs: Item[], verb: Bi, index: string, title: Bi): Next => {
+    const x = firstOpen(xs);
+    return x ? { href: x.href, verb, item: x.ar ? `${x.label} (${x.ar})` : x.label } : { href: index, verb: { bn: 'আবার দেখো', en: 'Revisit' }, item: title[lang] };
+  };
+
+  const letterTitle = { bn: 'হরফ চেনা', en: 'Meet the letters' };
+  const soundTitle = { bn: 'শোনা ও লেখা', en: 'Hear and write' };
+  const wordsTitle = { bn: 'প্রথম শব্দ', en: 'First words' };
+  const grammarTitle = { bn: 'বাক্য গঠন', en: 'Building sentences' };
+  const talkTitle = { bn: 'কথোপকথন', en: 'Conversation' };
+  const quranTitle = { bn: 'কুরআন', en: 'The Quran' };
 
   const raw: Omit<Stage, 'p'>[] = [
     {
       id: 'letters',
       glyph: 'أ',
-      title: { bn: 'হরফ চেনা', en: 'Meet the letters' },
+      title: letterTitle,
       desc: {
-        bn: '২৮টি হরফের নাম, আকার আর উচ্চারণ। প্রতিটি হরফের পাতা খুললে একটি করে গোনা হয়।',
-        en: 'The names, shapes and sounds of the 28 letters. Every letter page you open counts.',
+        bn: '২৮টি হরফের নাম, আকার আর আওয়াজ। একটি হরফ চেনা হলে তার পাতার শেষে, বা এখানে, টিক দাও।',
+        en: 'The names, shapes and sounds of the 28 letters. When you know one, tick it at the end of its page, or here.',
       },
       index: '/alphabet/',
-      next: firstUnseen(letters, letterPage, '/alphabet/'),
-      parts: [{ label: { bn: 'হরফের পাতা', en: 'Letter pages' }, done: count(letters, letterPage), total: 28 }],
+      next: nextIn(letterItems, { bn: 'হরফটি শেখো', en: 'Learn the letter' }, '/alphabet/', letterTitle),
+      parts: [{ label: { bn: 'চেনা হরফ', en: 'Letters learned' }, done: count(letterItems), total: 28, items: letterItems, grid: true }],
     },
     {
       id: 'sounds',
       glyph: 'بَ',
-      title: { bn: 'শোনা ও লেখা', en: 'Hear and write' },
+      title: soundTitle,
       desc: {
-        bn: 'দুটি শোনার খেলায় ১০-এ ১০ তোলো, আর প্রতিটি হরফ আঙুল দিয়ে লিখে দেখো।',
-        en: 'Score 10 out of 10 in both listening games, and trace every letter with your finger.',
+        bn: `দুটি শোনার খেলায় ১০-এ অন্তত ${bnNum(PASS)} তোলো, আর প্রতিটি হরফ আঙুল দিয়ে লেখো। লেখা শেষ হলে টিক নিজেই পড়ে।`,
+        en: `Score at least ${PASS} out of 10 in both listening games, and trace every letter. Finishing a trace ticks it for you.`,
       },
       index: '/practice/',
-      next: listen < 10 ? '/practice/listen/' : match < 10 ? '/practice/sound-match/' : firstUnseen(letters, tracePage, '/practice/letters/'),
+      next:
+        listen < PASS
+          ? { href: '/practice/listen/', verb: { bn: 'খেলাটি খেলো', en: 'Play' }, item: lang === 'en' ? 'Hear it, find the letter' : 'শুনে হরফ চেনো' }
+          : match < PASS
+            ? { href: '/practice/sound-match/', verb: { bn: 'খেলাটি খেলো', en: 'Play' }, item: lang === 'en' ? 'See it, find the sound' : 'হরফ দেখে আওয়াজ চেনো' }
+            : nextIn(traceItems, { bn: 'হরফটি লেখো', en: 'Trace the letter' }, '/practice/', soundTitle),
       parts: [
-        { label: { bn: 'শুনে হরফ চেনো: সেরা স্কোর', en: 'Hear it, find the letter: best' }, done: listen, total: 10 },
-        { label: { bn: 'হরফ দেখে আওয়াজ চেনো: সেরা স্কোর', en: 'See it, find the sound: best' }, done: match, total: 10 },
-        { label: { bn: 'লেখা হরফ', en: 'Letters traced' }, done: count(letters, tracePage), total: 28 },
+        { label: { bn: 'শুনে হরফ চেনো', en: 'Hear it, find the letter' }, done: listen, total: 10, pass: PASS },
+        { label: { bn: 'হরফ দেখে আওয়াজ চেনো', en: 'See it, find the sound' }, done: match, total: 10, pass: PASS },
+        { label: { bn: 'লেখা হরফ', en: 'Letters traced' }, done: count(traceItems), total: 28, items: traceItems, grid: true },
       ],
     },
     {
       id: 'words',
       glyph: 'قَلَم',
-      title: { bn: 'প্রথম শব্দ', en: 'First words' },
+      title: wordsTitle,
       desc: { bn: 'সালাম, সংখ্যা, খাবার, পরিবার: বিষয় ধরে সাজানো দৈনন্দিন শব্দ, উচ্চারণসহ।', en: 'Greetings, numbers, food, family: everyday words by topic, with audio.' },
       index: '/basics/',
-      next: firstUnseen(lists.basics, (s) => `/basics/${s}/`, '/basics/'),
-      parts: [{ label: { bn: 'বিষয়', en: 'Topics' }, done: count(lists.basics, (s) => `/basics/${s}/`), total: lists.basics.length }],
+      next: nextIn(basics, { bn: 'শব্দগুলো শেখো', en: 'Learn the words' }, '/basics/', wordsTitle),
+      parts: [{ label: { bn: 'শেখা বিষয়', en: 'Topics learned' }, done: count(basics), total: basics.length, items: basics }],
     },
     {
       id: 'grammar',
       glyph: 'أَنَا',
-      title: { bn: 'বাক্য গঠন', en: 'Building sentences' },
+      title: grammarTitle,
       desc: { bn: 'আরবি বাক্য কীভাবে গড়ে ওঠে, বাংলার সঙ্গে মিলিয়ে ধাপে ধাপে।', en: 'How Arabic sentences are built, step by step and compared with Bangla.' },
       index: '/grammar/',
-      next: firstUnseen(lists.grammar, (s) => `/grammar/${s}/`, '/grammar/'),
-      parts: [{ label: { bn: 'অধ্যায়', en: 'Chapters' }, done: count(lists.grammar, (s) => `/grammar/${s}/`), total: lists.grammar.length }],
+      next: nextIn(grammar, { bn: 'অধ্যায়টি পড়ো', en: 'Read the chapter' }, '/grammar/', grammarTitle),
+      parts: [{ label: { bn: 'পড়া অধ্যায়', en: 'Chapters read' }, done: count(grammar), total: grammar.length, items: grammar }],
     },
     {
       id: 'talk',
       glyph: 'مَرْحَبًا',
-      title: { bn: 'কথোপকথন', en: 'Conversation' },
+      title: talkTitle,
       desc: {
         bn: 'রেস্তোরাঁ, ট্যাক্সি, হোটেলের মতো বাস্তব পরিস্থিতির ভিডিও, প্রতিটি লাইন শব্দ ধরে ভাঙা।',
         en: 'Videos of real situations like a restaurant, a taxi or a hotel, each line broken into words.',
       },
       index: '/scenarios/',
-      next: firstUnseen(lists.scenarios, (s) => `/scenarios/${s}/`, '/scenarios/'),
-      parts: [{ label: { bn: 'কথোপকথন', en: 'Conversations' }, done: count(lists.scenarios, (s) => `/scenarios/${s}/`), total: lists.scenarios.length }],
+      next: nextIn(talks, { bn: 'কথোপকথনটি দেখো', en: 'Watch the conversation' }, '/scenarios/', talkTitle),
+      parts: [{ label: { bn: 'বোঝা কথোপকথন', en: 'Conversations understood' }, done: count(talks), total: talks.length, items: talks }],
     },
   ];
+  const surahNext = firstOpen(surahs);
   const quran: Omit<Stage, 'p'> = {
     id: 'quran',
     glyph: 'اقْرَأْ',
-    title: { bn: 'কুরআন', en: 'The Quran' },
+    title: quranTitle,
     desc: { bn: 'শব্দে শব্দে সূরা পড়ো, আর সবচেয়ে বেশি আসা ৫০০ শব্দ শিখে ফেলো।', en: 'Read surahs word by word, and learn the 500 most common words.' },
     index: '/surahs/',
-    next: firstUnseen(lists.surahs, (s) => `/surahs/${s}/`, '/quran-words/'),
+    next: surahNext
+      ? { href: surahNext.href, verb: { bn: 'সূরাটি পড়ো', en: 'Read the surah' }, item: surahNext.label }
+      : { href: '/quran-words/', verb: { bn: 'শব্দ শেখো', en: 'Learn the words' }, item: lang === 'en' ? '500 Quran words' : 'কুরআনের ৫০০ শব্দ' },
     parts: [
-      { label: { bn: 'সূরা', en: 'Surahs' }, done: count(lists.surahs, (s) => `/surahs/${s}/`), total: lists.surahs.length },
+      { label: { bn: 'পড়া সূরা', en: 'Surahs read' }, done: count(surahs), total: surahs.length, items: surahs },
       { label: { bn: 'জানা শব্দ (৫০০-এর মধ্যে)', en: 'Words known (of 500)' }, done: nums.known, total: 500 },
     ],
   };
-  const withP = (s: Omit<Stage, 'p'>): Stage => ({ ...s, p: frac(s.parts) });
+  const withP = (x: Omit<Stage, 'p'>): Stage => ({ ...x, p: frac(x.parts) });
   return { stages: raw.map(withP), quran: withP(quran) };
 }
 
@@ -147,7 +176,7 @@ export function Journey({ lists }: { lists: JourneyLists }) {
   const { lang } = useLang();
   const bn = lang === 'bn' ? 'bn' : '';
   const num = (n: number) => (lang === 'bn' ? bnNum(n) : String(n));
-  const visits = useVisits();
+  const done = useDone();
   const [nums, setNums] = useState({ listen: 0, match: 0, known: 0 });
   const [open, setOpen] = useState<string | null>(null);
 
@@ -161,12 +190,15 @@ export function Journey({ lists }: { lists: JourneyLists }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const { stages, quran } = useMemo(() => buildStages(lists, visits, nums), [lists, visits, nums]);
-  const currentIdx = Math.max(0, stages.findIndex((s) => s.p < 1));
-  const current = stages[currentIdx === -1 ? stages.length - 1 : currentIdx];
+  const { stages, quran } = useMemo(() => buildStages(lists, done, nums, lang), [lists, done, nums, lang]);
+  const firstOpen = stages.findIndex((s) => s.p < 1);
+  const allDone = firstOpen === -1;
+  const currentIdx = allDone ? stages.length - 1 : firstOpen;
+  const current = stages[currentIdx];
+  // When the road is finished, the Quran is next.
+  const heroNext = allDone ? quran.next : current.next;
   const overall = stages.reduce((n, s) => n + s.p, 0) / stages.length;
   const starCount = stages.reduce((n, s) => n + stars(s.p), 0);
-  const started = overall > 0;
   const selected = open === 'quran' ? quran : stages.find((s) => s.id === open);
   const pct = (p: number) => `${num(Math.round(p * 100))}%`;
 
@@ -258,15 +290,14 @@ export function Journey({ lists }: { lists: JourneyLists }) {
                 <span className="font-normal text-muted">/{num(15)}</span>
               </div>
             </div>
-            <Link href={current.next} className="btn btn-primary shrink-0 justify-center">
-              <span className={bn}>{started ? t(L.cont) : t(L.start)}</span>
+            <Link href={heroNext.href} className="btn btn-primary min-w-0 shrink-0 justify-center">
+              <span className={`truncate ${bn}`}>
+                {t(heroNext.verb)}: <span className="font-normal">{heroNext.item}</span>
+              </span>
               <Icon name="chevronRight" size={16} />
             </Link>
           </div>
-          <p className={`mt-2 text-xs text-muted ${bn}`}>
-            {started ? `${t(L.nextUp)}: ${t(current.title)}. ` : ''}
-            {t(L.saved)}
-          </p>
+          <p className={`mt-2 text-xs text-muted ${bn}`}>{allDone ? t(L.finished) : t(L.saved)}</p>
         </div>
       </div>
 
@@ -286,7 +317,7 @@ export function Journey({ lists }: { lists: JourneyLists }) {
 
       {selected && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/20 md:bg-transparent" onClick={() => setOpen(null)} aria-hidden />
+          <div className="fixed inset-0 z-40 bg-black/25" onClick={() => setOpen(null)} aria-hidden />
           <div
             role="dialog"
             aria-labelledby="j-panel-h"
@@ -313,26 +344,82 @@ export function Journey({ lists }: { lists: JourneyLists }) {
                 <Icon name="x" size={16} />
               </button>
             </div>
-            <ul className="mt-3 space-y-2">
+            <div className="mt-3 max-h-[46dvh] space-y-3 overflow-y-auto overscroll-contain pr-1 md:max-h-[22rem]">
               {selected.parts.map((x) => (
-                <li key={x.label.en}>
-                  <div className={`flex justify-between text-[13px] text-fg-2 ${bn}`}>
+                <div key={x.label.en}>
+                  <div className={`flex justify-between gap-2 text-[13px] text-fg-2 ${bn}`}>
                     <span>{t(x.label)}</span>
-                    <span className="tabular-nums text-fg">
-                      {num(x.done)}/{num(x.total)}
-                    </span>
+                    <span className="tabular-nums text-fg">{x.pass ? t(L.bestOf)(x.done) : `${num(x.done)}/${num(x.total)}`}</span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[color:var(--sc-track)]">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (x.done / Math.max(1, x.total)) * 100)}%`, background: 'var(--sc-accent)' }} />
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (x.done / Math.max(1, x.pass ?? x.total)) * 100)}%`, background: 'var(--sc-accent)' }} />
                   </div>
-                </li>
+                  {x.items && (
+                    <>
+                      <p className={`mt-2 text-[11.5px] text-muted ${bn}`}>{t(L.tickHint)}</p>
+                      {x.grid ? (
+                        <ul className="mt-1.5 grid grid-cols-7 gap-1" dir="rtl">
+                          {x.items.map((it) => {
+                            const on = !!done[it.id];
+                            return (
+                              <li key={it.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => setDone(it.id, !on)}
+                                  aria-pressed={on}
+                                  aria-label={t(L.markItem)(it.label, on)}
+                                  title={it.label}
+                                  className={`ar flex h-10 w-full items-center justify-center rounded-lg border text-[1.15rem] leading-none transition-colors ${
+                                    on ? 'border-transparent text-[color:var(--sc-node)]' : 'border-border text-fg hover:border-[color:var(--sc-accent)]'
+                                  }`}
+                                  style={on ? { background: 'var(--sc-accent)' } : undefined}
+                                >
+                                  {it.ar}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <ul className="mt-1 divide-y divide-[color:var(--border)]">
+                          {x.items.map((it) => {
+                            const on = !!done[it.id];
+                            return (
+                              <li key={it.id} className="flex items-center gap-2.5 py-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setDone(it.id, !on)}
+                                  aria-pressed={on}
+                                  aria-label={t(L.markItem)(it.label, on)}
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                                    on ? 'border-transparent text-[color:var(--sc-node)]' : 'border-border text-transparent hover:border-[color:var(--sc-accent)]'
+                                  }`}
+                                  style={on ? { background: 'var(--sc-accent)' } : undefined}
+                                >
+                                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                  </svg>
+                                </button>
+                                <Link href={it.href} className={`min-w-0 flex-1 truncate text-sm no-underline ${on ? 'text-muted line-through decoration-1' : 'text-fg'} ${bn}`}>
+                                  {it.label}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </div>
               ))}
-            </ul>
+            </div>
             <div className="mt-4 flex gap-2">
-              <Link href={selected.next} className="btn btn-primary flex-1 justify-center text-sm">
-                <span className={bn}>{selected.p >= 1 ? t(L.revisit) : selected.p > 0 ? t(L.cont) : t(L.open)}</span>
+              <Link href={selected.next.href} className="btn btn-primary min-w-0 flex-1 justify-center text-sm">
+                <span className={`truncate ${bn}`}>
+                  {t(selected.next.verb)}: <span className="font-normal">{selected.next.item}</span>
+                </span>
               </Link>
-              <Link href={selected.index} className="btn btn-ghost text-sm">
+              <Link href={selected.index} className="btn btn-ghost shrink-0 text-sm">
                 <span className={bn}>{t(L.all)}</span>
               </Link>
             </div>

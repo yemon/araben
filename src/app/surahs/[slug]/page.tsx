@@ -28,6 +28,9 @@ export default async function SurahPage(props: { params: Promise<{ slug: string 
   const params = await props.params;
   const s = await getSurah(params.slug);
   if (!s) notFound();
+  const all = await getAllSurahs();
+  const n = all[all.findIndex((x) => x.slug === s.slug) + 1];
+  const next = n ? { slug: n.slug, bn: n.banglaName, en: n.englishName } : null;
 
   const ld = {
     '@context': 'https://schema.org',
@@ -41,7 +44,7 @@ export default async function SurahPage(props: { params: Promise<{ slug: string 
   return (
     <>
       <JsonLd data={ld} />
-      <SurahClient surah={s} />
+      <SurahClient surah={s} next={next} />
     </>
   );
 }

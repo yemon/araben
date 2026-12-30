@@ -33,6 +33,8 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
   const params = await props.params;
   const cat = await getBasicsCategory(params.category);
   if (!cat) notFound();
+  const cats = (await getBasics()).categories;
+  const nextCat = cats[cats.findIndex((c) => c.slug === cat.slug) + 1];
 
   const words = (await Promise.all(cat.wordSlugs.map((s) => getWord(s))))
     .filter((w) => w !== undefined)
@@ -56,6 +58,7 @@ export default async function CategoryPage(props: { params: Promise<{ category: 
       <CategoryClient
         categorySlug={cat.slug}
         categoryTitle={cat.title}
+        next={nextCat ? { slug: nextCat.slug, title: nextCat.title } : null}
         words={words}
       />
     </>

@@ -6,6 +6,8 @@ import { ArabicText } from '@/components/ArabicText';
 import type { Surah } from '@/types/content';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
+import { DoneToggle } from '@/components/DoneToggle';
+import { useLang } from '@/lib/i18n/LangProvider';
 
 // Surahs that also have a letter-by-letter recitation at /quran/<id>/.
 const RECITATION: Record<string, string> = { 'al-fatiha': 'fatiha', 'al-kahf': 'kahf' };
@@ -15,7 +17,8 @@ const listenLabel = {
   bn: 'হরফে হরফে শুনুন, তাজবীদসহ',
 };
 
-export function SurahClient({ surah }: { surah: Surah }) {
+export function SurahClient({ surah, next }: { surah: Surah; next: { slug: string; bn: string; en: string } | null }) {
+  const { lang } = useLang();
   const t = useT();
 
   const byVerse = new Map<number, typeof surah.verses>();
@@ -85,6 +88,7 @@ export function SurahClient({ surah }: { surah: Surah }) {
           </section>
         ))}
       </div>
+      <DoneToggle kind="surah" slug={surah.slug} className="mt-10" next={next ? { href: `/surahs/${next.slug}/`, label: lang === 'en' ? next.en : next.bn } : undefined} />
     </div>
   );
 }

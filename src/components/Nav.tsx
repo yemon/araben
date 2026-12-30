@@ -109,7 +109,7 @@ export function Nav() {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-border/60 backdrop-blur-lg"
+      className="sticky top-0 z-40 border-b border-border backdrop-blur-lg"
       style={{ background: 'color-mix(in oklab, var(--bg) 78%, transparent)' }}
     >
       <div className="mx-auto max-w-6xl px-4 py-3 flex items-center gap-3">

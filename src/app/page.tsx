@@ -1,6 +1,7 @@
 import { JsonLd } from '@/components/JsonLd';
 import { getAllRoots, getAllScenarios, getAllSurahs, getBasics, getHidden } from '@/lib/content';
 import { GRAMMAR_PARTS } from '@/lib/grammar';
+import { CATEGORY_LABELS } from '@/lib/basicsLabels';
 import { pageMetadata, siteConfig } from '@/lib/seo';
 import { HomeClient } from './HomeClient';
 
@@ -24,10 +25,10 @@ export default async function Home() {
 
   // The stops of the home page's journey, in the order a learner meets them.
   const lists = {
-    basics: basics.categories.map((c) => c.slug),
-    grammar: GRAMMAR_PARTS.map((p) => p.slug),
-    scenarios: scenarios.map((s) => s.slug),
-    surahs: surahs.map((s) => s.slug),
+    basics: basics.categories.map((c) => ({ slug: c.slug, bn: CATEGORY_LABELS[c.slug]?.bn ?? c.title, en: CATEGORY_LABELS[c.slug]?.en ?? c.title })),
+    grammar: GRAMMAR_PARTS.map((p) => ({ slug: p.slug, bn: p.title.bn, en: p.title.en })),
+    scenarios: scenarios.map((s) => ({ slug: s.slug, bn: s.banglaTitle, en: s.englishTitle })),
+    surahs: surahs.map((s) => ({ slug: s.slug, bn: s.banglaName, en: s.englishName })),
   };
   const counts = {
     surahs: surahs.length,

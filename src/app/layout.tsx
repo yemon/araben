@@ -9,7 +9,6 @@ import { LangProvider, langInitScript } from '@/lib/i18n/LangProvider';
 import { fontVariables } from '@/lib/fonts';
 import { BottomNav } from '@/components/BottomNav';
 import { Pwa } from '@/components/Pwa';
-import { ProgressTracker } from '@/components/ProgressTracker';
 import { pwaInitScript, THEME_COLORS } from '@/lib/pwa';
 import { kidsInitScript } from '@/lib/kids/lock';
 
@@ -130,7 +129,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <BottomNav />
           <Pwa />
-          <ProgressTracker />
         </LangProvider>
         <JsonLd data={siteLd} />
       </body>

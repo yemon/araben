@@ -5,6 +5,8 @@ import { PageIntro } from '@/components/PageIntro';
 import { BlockView } from '@/components/grammar/BlockRenderer';
 import { ChapterSidebar } from '@/components/grammar/ChapterSidebar';
 import { useT } from '@/lib/i18n/t';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { DoneToggle } from '@/components/DoneToggle';
 import { dict } from '@/lib/i18n/dict';
 import type { GrammarPart } from '@/lib/grammar/types';
 
@@ -17,6 +19,7 @@ interface Props {
 
 export function PartClient({ parts, part, prev, next }: Props) {
   const t = useT();
+  const { lang } = useLang();
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
       <div className="grid gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -93,8 +96,15 @@ export function PartClient({ parts, part, prev, next }: Props) {
             ))}
           </div>
 
+          <DoneToggle
+            kind="grammar"
+            slug={part.slug}
+            className="mt-12"
+            next={next ? { href: `/grammar/${next.slug}/`, label: lang === 'en' ? next.title.en : next.title.bn } : { href: '/scenarios/', label: lang === 'en' ? 'Real conversations' : 'বাস্তব কথোপকথন' }}
+          />
+
           <nav
-            className="mt-16 pt-8 border-t border-border flex items-center justify-between gap-3"
+            className="mt-10 pt-8 border-t border-border flex items-center justify-between gap-3"
             aria-label="Part navigation"
           >
             {prev ? (

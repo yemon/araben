@@ -14,7 +14,7 @@ export function Footer() {
   if (isFullscreenRoute(pathname)) return null;
 
   return (
-    <footer className="mt-12 border-t border-border/60 lg:mt-24">
+    <footer className="mt-12 border-t border-border lg:mt-24">
       <div className="mx-auto max-w-6xl px-4 py-8 lg:py-12 grid gap-8 lg:grid-cols-4 text-sm">
         <div>
           <div className="flex items-center gap-2 mb-3">
@@ -79,7 +79,7 @@ export function Footer() {
           <p className="text-muted leading-relaxed">{t(dict.footer.colophonBody)}</p>
         </div>
       </div>
-      <div className="border-t border-border/60">
+      <div className="border-t border-border">
         <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted flex items-center justify-between gap-3">
           <span>{t(dict.footer.copyright)(y)}</span>
           <Link href="/about/" className="lg:hidden">

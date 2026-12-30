@@ -1,22 +1,27 @@
 'use client';
 
 /**
- * What a visitor has opened, kept on their device: the home page's journey
- * map turns it into progress, stars and "continue where you left off".
+ * What a learner has finished, kept on their device. The home page's
+ * journey turns it into progress, stars and the next lesson.
  *
- * Each page is stored once, by its path with a trailing slash, with the time
- * it was first opened. ProgressTracker (in the layout) records every page.
+ * Nothing counts just for being opened: an item is done when the learner
+ * ticks "learned" (DoneToggle, at the end of a letter, topic, chapter,
+ * conversation or surah, or in the journey's checklist), or when they
+ * finish something that proves it (tracing a letter).
+ *
+ * Ids: letter:<slug>, trace:<slug>, basics:<slug>, grammar:<slug>,
+ * scenario:<slug>, surah:<slug>. Each maps to the time it was done.
  */
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'araben-visits';
-export type Visits = Record<string, number>;
-const EMPTY: Visits = {};
+const KEY = 'araben-done';
+export type Done = Record<string, number>;
+const EMPTY: Done = {};
 
-let cache: Visits | null = null;
+let cache: Done | null = null;
 const listeners = new Set<() => void>();
 
-function load(): Visits {
+function load(): Done {
   if (cache) return cache;
   try {
     cache = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
@@ -26,26 +31,23 @@ function load(): Visits {
   return cache!;
 }
 
-export const normPath = (p: string) => {
-  const path = p.split(/[?#]/)[0] || '/';
-  return path.endsWith('/') ? path : path + '/';
-};
-
-export function recordVisit(path: string) {
+export function setDone(id: string, on: boolean) {
   if (typeof window === 'undefined') return;
-  const p = normPath(path);
-  const v = load();
-  if (v[p]) return;
-  cache = { ...v, [p]: Date.now() };
+  const cur = load();
+  if (!!cur[id] === on) return;
+  const next = { ...cur };
+  if (on) next[id] = Date.now();
+  else delete next[id];
+  cache = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    localStorage.setItem(KEY, JSON.stringify(next));
   } catch {}
   listeners.forEach((l) => l());
 }
 
 function subscribe(l: () => void) {
   listeners.add(l);
-  // Another tab opened a page.
+  // Done in another tab.
   const onStorage = (e: StorageEvent) => {
     if (e.key === KEY) {
       cache = null;
@@ -59,8 +61,8 @@ function subscribe(l: () => void) {
   };
 }
 
-/** The pages this visitor has opened (empty on the server). */
-export function useVisits(): Visits {
+/** Everything done so far (empty on the server). */
+export function useDone(): Done {
   return useSyncExternalStore(subscribe, load, () => EMPTY);
 }
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { PageIntro } from '@/components/PageIntro';
+import { DoneToggle } from '@/components/DoneToggle';
 import { ArabicText } from '@/components/ArabicText';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
@@ -233,6 +234,13 @@ export function LetterClient({ letter, prev, next }: Props) {
           ))}
         </div>
       </section>
+
+      <DoneToggle
+        kind="letter"
+        slug={letter.slug}
+        className="mt-12"
+        next={next ? { href: `/alphabet/${next.slug}/`, label: `${t({ bn: next.banglaSound.split(' (')[0], en: next.name })} (${next.arabic})` } : { href: '/practice/listen/', label: t({ bn: 'শুনে হরফ চেনো', en: 'Hear it, find the letter' }) }}
+      />
 
       {/* Prev/next navigation */}
       <nav

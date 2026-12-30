@@ -21,6 +21,7 @@ import { isTraceableWord } from '@/lib/trace/traceLanguages';
 import { useIsMobileTouch } from '@/lib/trace/useIsMobileTouch';
 import { LETTERS } from '@/lib/alphabet';
 import { playClip } from '@/lib/alphabetAudio';
+import { setDone } from '@/lib/progress';
 
 // /practice/trace/letter-<slug> traces one letter of the alphabet (the
 // letter list is /practice/letters/); any other slug is a word game.
@@ -90,7 +91,11 @@ export default function TracePlayerPage() {
 
   const handleTraceDone = useCallback(() => {
     setCelebrating(true);
-    if (letter) playClip(`name-${letter.slug}`);
+    if (letter) {
+      playClip(`name-${letter.slug}`);
+      // A traced letter counts on the home page's journey.
+      setDone(`trace:${letter.slug}`, true);
+    }
     celebrateTimerRef.current = setTimeout(() => setFinished(true), 2400);
   }, [letter]);
 

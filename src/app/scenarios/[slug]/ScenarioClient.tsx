@@ -7,6 +7,7 @@ import { ChatDialogue } from '@/components/ChatDialogue';
 import { ScenarioVideos } from '@/components/ScenarioVideos';
 import { LineStudy } from '@/components/LineStudy';
 import { NewWordsGrid } from '@/components/NewWordsGrid';
+import { DoneToggle } from '@/components/DoneToggle';
 import type { Scenario } from '@/types/content';
 import { useT } from '@/lib/i18n/t';
 import { dict } from '@/lib/i18n/dict';
@@ -66,8 +67,10 @@ export function ScenarioClient({
         </section>
       )}
 
+      <DoneToggle kind="scenario" slug={scenario.slug} className="mt-10" next={next ? { href: `/scenarios/${next.slug}/`, label: next.title } : undefined} />
+
       <nav
-        className="mt-12 flex items-center justify-between text-sm gap-3"
+        className="mt-8 flex items-center justify-between text-sm gap-3"
         aria-label="Scenario"
       >
         {prev ? (
