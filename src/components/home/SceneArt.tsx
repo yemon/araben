@@ -1,62 +1,48 @@
 /**
- * The home page's journey scene: a desert road from a city gate to a
- * lantern-lit café, under a skyline with a mosque. Drawn by hand in a few
- * flat layers; every colour is a --sc-* variable (globals.css), so each
- * reading theme has its own time of day: dawn, golden afternoon, night.
+ * The home page's journey scene: one side-on panorama of a desert town at a
+ * single viewpoint. Depth comes from layers that pale toward the horizon
+ * (a far range and the mosque skyline in haze, far dunes with a caravan,
+ * the ground the road runs along, dark foreground dunes) and the light
+ * comes from one side: the sun is on the right, so every right-facing
+ * slope and wall is lit and every left one is in shade. No outlines: form
+ * is in the fills.
  *
- * Two compositions share the same pieces: a wide one where the road runs
- * left to right, and a tall one for phones where it winds downwards. The
- * stops' positions are exported for the HTML markers laid over the art.
+ * Every colour is a --sc-* variable (globals.css), so each reading theme is
+ * a time of day. The stops' positions are exported for the HTML markers
+ * laid over the art.
  */
 
 export type Pt = [number, number];
-export type Layout = { w: number; h: number; stops: Pt[]; quran: Pt; road: Pt[] };
+export type Layout = { w: number; h: number; stops: Pt[]; quran: Pt };
 
-export const WIDE: Layout = {
-  w: 1440,
-  h: 640,
+export const SCENE: Layout = {
+  w: 1600,
+  h: 700,
   stops: [
-    [175, 470],
-    [445, 375],
-    [735, 495],
-    [1015, 395],
-    [1285, 320],
+    [235, 559],
+    [500, 506],
+    [722, 540],
+    [1135, 515],
+    [1372, 470],
   ],
-  quran: [1010, 78],
-  road: [
-    [-30, 560],
-    [175, 470],
-    [445, 375],
-    [735, 495],
-    [1015, 395],
-    [1285, 320],
-    [1360, 262],
-  ],
+  quran: [1012, 258],
 };
 
-export const TALL: Layout = {
-  w: 390,
-  h: 1200,
-  stops: [
-    [112, 300],
-    [278, 515],
-    [112, 735],
-    [278, 950],
-    [180, 1130],
-  ],
-  quran: [330, 52],
-  road: [
-    [40, 205],
-    [112, 300],
-    [278, 515],
-    [112, 735],
-    [278, 950],
-    [180, 1130],
-    [200, 1230],
-  ],
-};
+// The road along the ground, left to right; it crosses the wadi on the bridge.
+const ROAD: Pt[] = [
+  [-60, 590],
+  [95, 577],
+  [235, 559],
+  [500, 506],
+  [722, 540],
+  [890, 531],
+  [1030, 528],
+  [1135, 515],
+  [1372, 470],
+  [1660, 452],
+];
 
-/** A smooth road through the points (Catmull-Rom as cubic Béziers). */
+/** A smooth line through the points (Catmull-Rom as cubic Béziers). */
 function smooth(p: Pt[]) {
   let d = `M${p[0][0]} ${p[0][1]}`;
   for (let i = 0; i < p.length - 1; i++) {
@@ -71,237 +57,424 @@ function smooth(p: Pt[]) {
   return d;
 }
 
-const ink = { stroke: 'var(--sc-ink)', strokeWidth: 2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+const f = (n: number) => n.toFixed(1);
+const v = (name: string) => `var(--sc-${name})`;
 
-/* ---------- pieces ---------- */
+/* ---------- nature ---------- */
 
-function Palm({ x, y, s = 1, flip = false }: { x: number; y: number; s?: number; flip?: boolean }) {
+/**
+ * A dune: its body in shade, and the slope that faces the sun (right) lit,
+ * split along a soft crest line.
+ */
+function Dune({ x0, x1, cx, cy, base, lit, shade }: { x0: number; x1: number; cx: number; cy: number; base: number; lit: string; shade: string }) {
+  const body = `M${x0} ${base} C${x0 + (cx - x0) * 0.45} ${base} ${cx - (cx - x0) * 0.35} ${cy} ${cx} ${cy} C${cx + (x1 - cx) * 0.35} ${cy} ${x1 - (x1 - cx) * 0.45} ${base} ${x1} ${base} Z`;
+  const facet = `M${cx} ${cy} C${cx + (x1 - cx) * 0.35} ${cy} ${x1 - (x1 - cx) * 0.45} ${base} ${x1} ${base} L${cx + (x1 - cx) * 0.2} ${base} C${cx + (x1 - cx) * 0.12} ${cy + (base - cy) * 0.55} ${cx + (x1 - cx) * 0.04} ${cy + (base - cy) * 0.2} ${cx} ${cy} Z`;
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-      <path d="M0 0 C3 -22 -3 -44 6 -66" fill="none" stroke="var(--sc-trunk)" strokeWidth={6} strokeLinecap="round" />
-      <g fill="var(--sc-palm)">
-        <path d="M6 -66 C-10 -74 -26 -70 -36 -56 C-22 -64 -10 -64 6 -62Z" />
-        <path d="M6 -66 C-6 -84 -22 -90 -34 -86 C-18 -82 -8 -76 6 -64Z" />
-        <path d="M6 -66 C14 -86 30 -92 42 -86 C26 -82 16 -76 6 -64Z" />
-        <path d="M6 -66 C22 -72 38 -66 46 -52 C32 -60 20 -62 6 -62Z" />
-        <path d="M6 -66 C4 -84 10 -98 20 -102 C14 -90 12 -80 8 -64Z" />
+    <g>
+      <path d={body} fill={shade} />
+      <path d={facet} fill={lit} />
+    </g>
+  );
+}
+
+/**
+ * A date palm, drawn from its parts: a tapering, ringed trunk that leans,
+ * and fronds whose leaflets hang from an arching midrib. Fronds on the
+ * sunny side are lit.
+ */
+function Palm({ x, y, s = 1, lean = 1, h = 150 }: { x: number; y: number; s?: number; lean?: number; h?: number }) {
+  const top: Pt = [16 * lean, -h];
+  const ctl: Pt = [-12 * lean, -h * 0.55];
+  const q = (t: number): Pt => [2 * (1 - t) * t * ctl[0] + t * t * top[0], 2 * (1 - t) * t * ctl[1] + t * t * top[1]];
+  const left: Pt[] = [],
+    right: Pt[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12,
+      p = q(t),
+      w = 7 - 3.6 * t;
+    left.push([p[0] - w, p[1]]);
+    right.push([p[0] + w, p[1]]);
+  }
+  const trunk = `M${left.map((p) => `${f(p[0])} ${f(p[1])}`).join(' L')} L${right
+    .reverse()
+    .map((p) => `${f(p[0])} ${f(p[1])}`)
+    .join(' L')} Z`;
+  const rings = Array.from({ length: 9 }, (_, i) => {
+    const p = q((i + 1) / 10.5);
+    const w = 7 - 3.6 * ((i + 1) / 10.5);
+    return `M${f(p[0] - w)} ${f(p[1])} q${f(w)} 3 ${f(w * 2)} 0`;
+  }).join(' ');
+
+  // Fronds: angle (0 = right, negative = up), length, droop.
+  const FRONDS: [number, number, number][] = [
+    [-172, 86, 0.55],
+    [-146, 96, 0.4],
+    [-118, 84, 0.2],
+    [-92, 70, 0.05],
+    [-64, 86, 0.2],
+    [-34, 98, 0.42],
+    [-6, 88, 0.6],
+    [160, 72, 0.7],
+    [22, 70, 0.75],
+  ];
+  const fronds = FRONDS.map(([deg, L, droop], k) => {
+    const a = (deg * Math.PI) / 180;
+    const dx = Math.cos(a),
+      dy = Math.sin(a);
+    const E: Pt = [top[0] + dx * L, top[1] + dy * L + droop * L * 0.9];
+    const C: Pt = [top[0] + dx * L * 0.55, top[1] + dy * L * 0.55 - L * 0.22];
+    const B = (t: number): Pt => [
+      (1 - t) ** 2 * top[0] + 2 * (1 - t) * t * C[0] + t * t * E[0],
+      (1 - t) ** 2 * top[1] + 2 * (1 - t) * t * C[1] + t * t * E[1],
+    ];
+    let leaves = '';
+    for (let i = 2; i <= 13; i++) {
+      const t = i / 14,
+        p = B(t),
+        p2 = B(t + 0.01);
+      let tx = p2[0] - p[0],
+        ty = p2[1] - p[1];
+      const n = Math.hypot(tx, ty) || 1;
+      tx /= n;
+      ty /= n;
+      const len = L * 0.24 * (1 - 0.55 * t);
+      for (const side of [1, -1]) {
+        // Leaflets leave the midrib at an angle and hang with gravity.
+        let lx = tx * 0.35 + -ty * side,
+          ly = ty * 0.35 + tx * side + 0.9;
+        const m = Math.hypot(lx, ly);
+        lx /= m;
+        ly /= m;
+        leaves += `M${f(p[0])} ${f(p[1])} l${f(lx * len)} ${f(ly * len)} `;
+      }
+    }
+    const sunny = dx > -0.2;
+    return (
+      <g key={k} stroke={sunny ? v('palm1') : v('palm2')} strokeLinecap="round" fill="none">
+        <path d={leaves} strokeWidth={2.6} />
+        <path d={`M${f(top[0])} ${f(top[1])} Q${f(C[0])} ${f(C[1])} ${f(E[0])} ${f(E[1])}`} strokeWidth={2.4} />
+      </g>
+    );
+  });
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d={trunk} fill={v('trunk')} />
+      <path d={rings} stroke={v('trunk-dk')} strokeWidth={1.4} fill="none" opacity={0.7} />
+      {fronds}
+      <g fill={v('trunk-dk')}>
+        <circle cx={top[0] - 3} cy={top[1] + 8} r={3.4} />
+        <circle cx={top[0] + 3} cy={top[1] + 9} r={3.4} />
+        <circle cx={top[0]} cy={top[1] + 12} r={3.2} />
       </g>
     </g>
   );
 }
 
-/** A city gate: a horseshoe arch in a crenellated wall. */
+function Camel({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill={v('camel')} stroke={v('camel')} strokeLinecap="round">
+      <path
+        d="M4 -16 C4 -22 8 -25 12 -24 C15 -33 22 -34 25 -26 C27 -31 33 -31 34 -25 L37 -25 C38 -31 41 -36 45 -37 L49 -36 L49 -33 L46 -33 C44 -30 43 -26 41 -22 C39 -18 36 -16 33 -15 L10 -15 C7 -15 5 -15 4 -16 Z"
+        strokeWidth={0.6}
+      />
+      <path d="M8 -15 L7 0 M12 -15 L13 0 M30 -15 L29 0 M34 -15 L35 0" strokeWidth={1.8} fill="none" />
+      <path d="M4 -17 C1 -16 0 -12 1 -9" strokeWidth={1} fill="none" />
+    </g>
+  );
+}
+
+function Grass({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <path
+      transform={`translate(${x} ${y}) scale(${s})`}
+      d="M0 0 C-2 -8 -6 -14 -10 -17 M2 0 C2 -9 1 -16 -1 -22 M4 0 C6 -8 9 -13 14 -15 M6 0 C8 -6 12 -9 17 -9"
+      stroke={v('grass')}
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      fill="none"
+    />
+  );
+}
+
+function Cloud({ x, y, w, o = 1 }: { x: number; y: number; w: number; o?: number }) {
+  return (
+    <path
+      d={`M${x} ${y} h${w} c${w * 0.06} 0 ${w * 0.06} -9 0 -9 h-${w * 0.18} c-2 -12 -${w * 0.16} -14 -${w * 0.2} -4 c-${w * 0.04} -10 -${w * 0.2} -10 -${w * 0.22} 1 h-${w * 0.4} c-${w * 0.05} 0 -${w * 0.05} 12 0 12 z`}
+      fill={v('cloud')}
+      opacity={o}
+    />
+  );
+}
+
+/* ---------- buildings ---------- */
+
+/** The town gate: two crenellated towers and a horseshoe arch between them. */
 function Gate({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  const cren = (x0: number, x1: number, top: number) =>
+    Array.from({ length: Math.floor((x1 - x0) / 14) }, (_, i) => <rect key={i} x={x0 + i * 14 + 2} y={top - 9} width={8} height={10} />);
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-58 0 V-92 H58 V0Z" fill="var(--sc-fill)" {...ink} />
-      <path d="M-58 -92 V-102 H-44 V-92 H-30 V-102 H-16 V-92 H-2 V-102 H12 V-92 H26 V-102 H40 V-92 H58 V-102" fill="none" {...ink} />
-      <path d="M-26 0 V-44 C-30 -80 30 -80 26 -44 V0Z" fill="var(--sc-sand)" {...ink} />
-      <path d="M-18 0 V-42 C-20 -66 20 -66 18 -42 V0" fill="none" stroke="var(--sc-ink)" strokeOpacity={0.35} strokeWidth={1.5} />
-      <Star8 x={0} y={-82} r={6} />
+      <g fill={v('wall')}>
+        <rect x={-84} y={-158} width={56} height={158} />
+        <rect x={28} y={-158} width={56} height={158} />
+        <rect x={-28} y={-120} width={56} height={120} />
+        {cren(-84, -28, -158)}
+        {cren(28, 84, -158)}
+        {cren(-28, 28, -120)}
+      </g>
+      {/* lit right faces, shaded left */}
+      <rect x={-36} y={-158} width={8} height={158} fill={v('wall-lit')} />
+      <rect x={76} y={-158} width={8} height={158} fill={v('wall-lit')} />
+      <rect x={-84} y={-158} width={6} height={158} fill={v('wall-sh')} />
+      <rect x={28} y={-158} width={6} height={158} fill={v('wall-sh')} />
+      <rect x={-88} y={-140} width={64} height={5} fill={v('wall-sh')} />
+      <rect x={24} y={-140} width={64} height={5} fill={v('wall-sh')} />
+      {/* the arch, with a band of voussoirs */}
+      <path d="M-38 0 V-62 C-44 -114 44 -114 38 -62 V0 Z" fill={v('wall-sh')} />
+      <path d="M-29 0 V-60 C-34 -100 34 -100 29 -60 V0 Z" fill={v('wall-dk')} />
+      <path d="M-29 0 V-60 C-34 -100 34 -100 29 -60" fill="none" stroke={v('wall-lit')} strokeWidth={1.4} strokeDasharray="5 6" opacity={0.6} />
+      {/* windows and the star over the arch */}
+      <path d="M-62 -112 v-14 a6 6 0 0 1 12 0 v14z M50 -112 v-14 a6 6 0 0 1 12 0 v14z" fill={v('wall-dk')} />
+      <g transform="translate(0 -104)" fill={v('wall-sh')}>
+        <rect x={-6} y={-6} width={12} height={12} />
+        <rect x={-6} y={-6} width={12} height={12} transform="rotate(45)" />
+      </g>
     </g>
   );
 }
 
-/** The eight-pointed star of Islamic ornament: two squares, one turned. */
-function Star8({ x, y, r, fill = 'var(--sc-accent-soft)' }: { x: number; y: number; r: number; fill?: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`} fill={fill} stroke="var(--sc-ink)" strokeWidth={1.2}>
-      <rect x={-r} y={-r} width={r * 2} height={r * 2} />
-      <rect x={-r} y={-r} width={r * 2} height={r * 2} transform="rotate(45)" />
-    </g>
-  );
-}
-
-function Oasis({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx={0} cy={0} rx={70} ry={17} fill="var(--sc-water)" stroke="var(--sc-ink)" strokeOpacity={0.5} strokeWidth={1.5} />
-      <path d="M-40 -2 H-12 M8 4 H36" stroke="var(--sc-water-hi)" strokeWidth={2} strokeLinecap="round" />
-      <Palm x={-58} y={-6} s={0.85} />
-      <Palm x={52} y={-4} s={1} flip />
-    </g>
-  );
-}
-
-/** A market stall with a scalloped awning and jars on the counter. */
+/** A market stall: striped awning with a scalloped edge, a counter with goods. */
 function Stall({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  const scallop = Array.from({ length: 6 }, (_, i) => `a8 8 0 0 0 16 0`).join(' ');
+  const strips = Array.from({ length: 6 }, (_, i) => {
+    const a = -62 + i * 20.7,
+      b = a + 20.7;
+    return <path key={i} d={`M${f(a * 0.82)} -118 L${f(b * 0.82)} -118 L${f(b)} -92 L${f(a)} -92 Z`} fill={i % 2 ? v('awn2') : v('awn1')} />;
+  });
+  const scallops = Array.from({ length: 6 }, (_, i) => (
+    <path key={i} d={`M${f(-62 + i * 20.7)} -92 a10.35 9 0 0 0 20.7 0 z`} fill={i % 2 ? v('awn2') : v('awn1')} />
+  ));
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-44 0 V-62 M44 0 V-62" {...ink} strokeWidth={3} />
-      <path d={`M-52 -62 L-40 -86 H40 L52 -62 Z`} fill="var(--sc-awning)" {...ink} />
-      <path d="M-24 -86 L-30 -62 M0 -86 V-62 M24 -86 L30 -62" stroke="var(--sc-ink)" strokeOpacity={0.4} strokeWidth={1.5} />
-      <path d={`M-48 -62 ${scallop}`} fill="var(--sc-awning)" {...ink} />
-      <rect x={-50} y={-30} width={100} height={30} rx={2} fill="var(--sc-fill)" {...ink} />
-      <path d="M-34 -30 c-6 -2 -8 -10 -4 -16 h10 c4 6 2 14 -6 16z" fill="var(--sc-jar)" {...ink} strokeWidth={1.5} />
-      <path d="M-6 -30 c-7 -3 -8 -14 -2 -20 v-4 h8 v4 c6 6 5 17 -2 20z" fill="var(--sc-jar2)" {...ink} strokeWidth={1.5} />
-      <path d="M20 -30 c-5 -2 -6 -9 -3 -13 h9 c3 4 2 11 -3 13z" fill="var(--sc-jar)" {...ink} strokeWidth={1.5} />
+      <rect x={-56} y={-118} width={5} height={118} fill={v('wood')} />
+      <rect x={51} y={-118} width={5} height={118} fill={v('wood')} />
+      {strips}
+      {scallops}
+      <path d="M-51 -118 L51 -118 L62 -92 L-62 -92 Z" fill="#000" opacity={0.06} />
+      {/* goods on the counter */}
+      <ellipse cx={-30} cy={-48} rx={11} ry={13} fill={v('awn1')} />
+      <rect x={-34} y={-64} width={8} height={6} rx={1} fill={v('awn1')} />
+      <ellipse cx={-6} cy={-50} rx={9} ry={15} fill={v('wall-dk')} opacity={0.75} />
+      <path d="M12 -38 h28 l-3 -12 h-22 z" fill={v('wood')} />
+      <g fill={v('fruit')}>
+        <circle cx={19} cy={-53} r={4.5} />
+        <circle cx={27} cy={-54} r={4.5} />
+        <circle cx={34} cy={-52} r={4.2} />
+        <circle cx={23} cy={-59} r={4.2} />
+        <circle cx={30} cy={-60} r={4} />
+      </g>
+      <rect x={-60} y={-38} width={120} height={38} fill={v('wall-sh')} />
+      <rect x={-62} y={-41} width={124} height={6} fill={v('wall-lit')} />
+      <rect x={-46} y={-30} width={30} height={22} fill={v('wall')} opacity={0.6} />
+      <rect x={16} y={-30} width={30} height={22} fill={v('wall')} opacity={0.6} />
     </g>
   );
 }
 
-/** A small stone bridge over a wadi. */
-function Bridge({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+/**
+ * A stone bridge in elevation, built into the wadi: its masonry fills the
+ * cut between the banks, and through its one arch the far wall of the
+ * ravine and the water show.
+ */
+function Bridge({ x, y }: { x: number; y: number }) {
+  const span = 'M-80 -12 H80 V2 C62 36 46 76 28 96 H-28 C-46 76 -62 36 -78 6 Z';
+  const arch = 'M-30 96 V72 C-30 38 30 38 30 72 V96 Z';
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-64 6 C-40 -26 40 -26 64 6 V14 H44 C34 -6 -34 -6 -44 14 H-64Z" fill="var(--sc-fill)" {...ink} />
-      <path d="M-58 -6 C-34 -34 34 -34 58 -6" fill="none" {...ink} />
-      <path d="M-44 -14 V-24 M-22 -22 V-31 M0 -24 V-34 M22 -22 V-31 M44 -14 V-24" {...ink} />
+    <g transform={`translate(${x} ${y})`}>
+      {/* the ravine behind, and its stream */}
+      <path d="M-76 5 C-60 35 -44 75 -26 95 H26 C44 75 60 35 76 1 Z" fill={v('l1b')} />
+      <path d="M-40 84 C-28 96 28 96 40 84 L36 96 H-36 Z" fill="url(#sc-water)" />
+      {/* the masonry with its arch cut out */}
+      <path d={`${span} ${arch}`} fill={v('wall')} fillRule="evenodd" />
+      <path d="M-38 96 V71 C-38 30 38 30 38 71 V96 H30 V72 C30 38 -30 38 -30 72 V96 Z" fill={v('wall-sh')} />
+      <path d="M80 2 C62 36 46 76 28 96 H36 C52 74 66 40 80 10 Z" fill={v('wall-lit')} opacity={0.7} />
+      <path d="M-62 14 h20 M-14 12 h28 M44 16 h18 M-50 40 h14 M46 42 h12" stroke={v('wall-sh')} strokeWidth={1.4} opacity={0.6} />
+      <rect x={-84} y={-14} width={168} height={10} fill={v('wall-lit')} />
+      <path d="M-84 -14 h168" stroke={v('wall-sh')} strokeWidth={1.5} />
     </g>
   );
 }
 
-/** A café under a canopy, with lanterns and a low table set for tea. */
+/** A teahouse at the edge of town: a domed room and a canopy with lanterns. */
 function Cafe({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-56 0 V-58 M56 0 V-58" {...ink} strokeWidth={3} />
-      <path d="M-66 -56 Q0 -104 66 -56 Q34 -66 0 -64 Q-34 -66 -66 -56Z" fill="var(--sc-awning)" {...ink} />
-      <path d="M0 -94 V-104" {...ink} />
-      <circle cx={0} cy={-107} r={3} fill="var(--sc-accent-soft)" stroke="var(--sc-ink)" strokeWidth={1.2} />
-      {[-34, 34].map((lx) => (
-        <g key={lx} transform={`translate(${lx} -58)`}>
-          <path d="M0 0 V8" stroke="var(--sc-ink)" strokeWidth={1.2} />
-          <path d="M-5 8 H5 L7 14 L4 24 H-4 L-7 14Z" fill="var(--sc-lamp)" stroke="var(--sc-ink)" strokeWidth={1.2} />
+      {/* the room behind */}
+      <rect x={-4} y={-104} width={96} height={104} fill={v('wall')} />
+      <rect x={84} y={-104} width={8} height={104} fill={v('wall-lit')} />
+      <path d="M8 -104 C8 -140 76 -140 76 -104 Z" fill={v('wall')} />
+      <path d="M42 -133 C62 -132 76 -122 76 -104 H42 Z" fill={v('wall-lit')} />
+      <path d="M42 -133 v-10" stroke={v('wall-sh')} strokeWidth={2} />
+      <path d="M30 0 V-44 C30 -64 58 -64 58 -44 V0 Z" fill={v('wall-dk')} />
+      <path d="M8 -70 v-12 a6 6 0 0 1 12 0 v12z M68 -70 v-12 a6 6 0 0 1 12 0 v12z" fill={v('wall-dk')} />
+      {/* the canopy */}
+      <rect x={-96} y={-96} width={4} height={96} fill={v('wood')} />
+      <rect x={-14} y={-96} width={4} height={96} fill={v('wood')} />
+      <path d="M-104 -94 C-80 -112 -28 -112 -4 -94 C-30 -100 -78 -100 -104 -94 Z" fill={v('awn1')} />
+      <path d="M-104 -94 C-78 -100 -30 -100 -4 -94 L-6 -86 C-32 -92 -76 -92 -102 -86 Z" fill={v('awn2')} />
+      {[-82, -30].map((lx) => (
+        <g key={lx} transform={`translate(${lx} -88)`}>
+          <circle cx={0} cy={22} r={16} fill={v('lamp-glow')} />
+          <path d="M0 0 V10" stroke={v('wood')} strokeWidth={1.2} />
+          <path d="M-5 10 H5 L7 17 L4 27 H-4 L-7 17 Z" fill={v('lamp')} />
         </g>
       ))}
-      <rect x={-46} y={-6} width={92} height={6} rx={2} fill="var(--sc-carpet)" />
-      <path d="M-22 -6 V-18 H22 V-6" fill="var(--sc-fill)" {...ink} />
-      <path d="M-8 -18 c-6 0 -8 -8 -2 -11 h10 c6 3 4 11 -2 11z M8 -26 l7 -4" fill="var(--sc-jar2)" {...ink} strokeWidth={1.4} />
-      <rect x={10} y={-24} width={6} height={6} rx={1} fill="var(--sc-jar)" stroke="var(--sc-ink)" strokeWidth={1.2} />
+      {/* a low table set for tea, cushions */}
+      <rect x={-92} y={-12} width={30} height={12} rx={5} fill={v('awn1')} />
+      <rect x={-40} y={-12} width={30} height={12} rx={5} fill={v('awn1')} />
+      <rect x={-64} y={-20} width={28} height={4} fill={v('wood')} />
+      <path d="M-60 -16 v16 M-40 -16 v16" stroke={v('wood')} strokeWidth={2.4} />
+      <path d="M-56 -20 c-1 -8 9 -8 8 0 z M-48 -24 l6 -3" fill={v('wall-dk')} stroke={v('wall-dk')} strokeWidth={1.2} />
     </g>
   );
 }
 
-/** The skyline: houses, two minarets and a domed mosque. */
+/** The skyline far off: houses, two minarets and the mosque, in haze. */
 function Skyline({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  const win = 'var(--sc-far2)';
+  const house = (hx: number, w: number, h: number, dome = false, k = 0) => (
+    <g key={`${hx}-${k}`}>
+      <rect x={hx} y={-h} width={w} height={h} fill={v('city')} />
+      <rect x={hx + w - Math.max(4, w * 0.18)} y={-h} width={Math.max(4, w * 0.18)} height={h} fill={v('city-lit')} />
+      {dome && <path d={`M${hx + w * 0.2} ${-h} a${w * 0.3} ${w * 0.3} 0 0 1 ${w * 0.6} 0z`} fill={v('city')} />}
+      <rect x={hx + w * 0.25} y={-h * 0.6} width={Math.max(3, w * 0.14)} height={Math.max(4, w * 0.18)} fill={v('win')} />
+    </g>
+  );
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill="var(--sc-far)">
-      {/* houses */}
-      <rect x={-250} y={-46} width={54} height={46} />
-      <rect x={-200} y={-70} width={44} height={70} />
-      <rect x={-160} y={-40} width={60} height={40} />
-      <rect x={100} y={-58} width={56} height={58} />
-      <rect x={150} y={-36} width={70} height={36} />
-      <rect x={214} y={-64} width={40} height={64} />
-      <path d="M-186 -50 h14 v10 h-14z M-238 -30 h10 v10 h-10z M116 -40 h10 v12 h-10z M228 -46 h10 v12 h-10z" fill={win} />
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {house(-250, 46, 62, false, 1)}
+      {house(-206, 38, 84, true, 2)}
+      {house(-170, 54, 52, false, 3)}
+      {house(132, 50, 70, false, 4)}
+      {house(180, 40, 92, true, 5)}
+      {house(218, 62, 56, false, 6)}
       {/* minarets */}
-      {[-118, 118].map((mx) => (
+      {[-104, 104].map((mx) => (
         <g key={mx} transform={`translate(${mx} 0)`}>
-          <rect x={-8} y={-120} width={16} height={120} />
-          <rect x={-12} y={-96} width={24} height={6} />
-          <path d="M-8 -120 L0 -142 L8 -120Z" />
-          <path d="M0 -142 v-8" stroke="var(--sc-far)" strokeWidth={2} />
+          <rect x={-8} y={-196} width={16} height={196} fill={v('city')} />
+          <rect x={4} y={-196} width={4} height={196} fill={v('city-lit')} />
+          <rect x={-12} y={-150} width={24} height={6} fill={v('city')} />
+          <rect x={-11} y={-186} width={22} height={5} fill={v('city')} />
+          <path d="M-8 -196 L0 -224 L8 -196Z" fill={v('city')} />
+          <path d="M0 -224 L8 -196 H4Z" fill={v('city-lit')} />
+          <path d="M0 -224 v-8" stroke={v('city')} strokeWidth={2} />
         </g>
       ))}
-      {/* mosque */}
-      <rect x={-84} y={-60} width={168} height={60} />
-      <rect x={-46} y={-82} width={92} height={24} />
-      <path d="M-46 -82 C-46 -122 -10 -128 0 -150 C10 -128 46 -122 46 -82Z" />
-      <path d="M0 -150 v-12" stroke="var(--sc-far)" strokeWidth={2.5} />
-      <path d="M-6 -166 a6 6 0 1 0 8 -6 a5 5 0 1 1 -8 6z" fill="var(--sc-far)" />
-      <path d="M-70 -60 C-70 -76 -54 -80 -50 -88 C-46 -80 -30 -76 -30 -60Z M30 -60 C30 -76 46 -80 50 -88 C54 -80 70 -76 70 -60Z" />
-      <path d="M-16 0 V-24 C-16 -38 16 -38 16 -24 V0Z M-60 -14 V-30 C-60 -38 -48 -38 -48 -30 V-14Z M48 -14 V-30 C48 -38 60 -38 60 -30 V-14Z" fill={win} />
-    </g>
-  );
-}
-
-function Ripples({ lines }: { lines: string[] }) {
-  return (
-    <g fill="none" stroke="var(--sc-ripple)" strokeWidth={2} strokeLinecap="round">
-      {lines.map((d) => (
-        <path key={d} d={d} />
+      {/* the mosque */}
+      <rect x={-84} y={-72} width={168} height={72} fill={v('city')} />
+      <rect x={70} y={-72} width={14} height={72} fill={v('city-lit')} />
+      <rect x={-42} y={-96} width={84} height={26} fill={v('city')} />
+      <path d="M-44 -96 C-48 -138 -10 -146 0 -172 C10 -146 48 -138 44 -96 Z" fill={v('city')} />
+      <path d="M0 -172 C10 -146 48 -138 44 -96 H10 C18 -120 10 -150 0 -172 Z" fill={v('city-lit')} />
+      <path d="M0 -172 v-14" stroke={v('city')} strokeWidth={2.4} />
+      <path d="M-5 -192 a6 6 0 1 0 7 -6 a5 5 0 1 1 -7 6z" fill={v('city')} />
+      <path d="M-74 -72 a18 18 0 0 1 36 0z M38 -72 a18 18 0 0 1 36 0z" fill={v('city')} />
+      {Array.from({ length: 7 }, (_, i) => (
+        <path key={i} d={`M${-63 + i * 20} -12 v-24 a6 6 0 0 1 12 0 v24z`} fill={v('win')} />
       ))}
     </g>
   );
 }
 
-function Road({ points }: { points: Pt[] }) {
-  const d = smooth(points);
-  return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke="var(--sc-road-edge)" strokeWidth={38} />
-      <path d={d} stroke="var(--sc-road)" strokeWidth={30} />
-      <path d={d} stroke="var(--sc-road-edge)" strokeWidth={2.5} strokeDasharray="2 16" />
-    </g>
-  );
-}
+/* ---------- the scene ---------- */
 
-/* ---------- the two compositions ---------- */
-
-export function WideArt() {
-  const L = WIDE;
+export function SceneArt() {
+  const W = SCENE.w,
+    H = SCENE.h;
+  const road = smooth(ROAD);
   return (
-    <svg viewBox={`0 0 ${L.w} ${L.h}`} className="block h-auto w-full" aria-hidden preserveAspectRatio="xMidYMid slice">
-      <Skyline x={1170} y={200} s={1} />
-      <path d="M0 196 C200 170 380 206 560 188 C760 168 900 202 1080 194 C1240 186 1340 200 1440 192 V280 H0Z" fill="var(--sc-dune3)" />
-      <path d="M0 236 C240 212 430 252 700 232 C960 212 1160 250 1440 226 V320 H0Z" fill="var(--sc-dune2)" />
-      <path d="M0 272 C300 250 600 288 900 266 C1150 250 1300 276 1440 262 V640 H0Z" fill="var(--sc-sand)" />
-      <Ripples
-        lines={[
-          'M40 330 C120 318 200 334 290 324',
-          'M560 300 C640 290 700 304 780 298',
-          'M300 600 C380 588 470 604 560 594',
-          'M880 590 C960 578 1040 596 1130 584',
-          'M1180 470 C1250 460 1320 474 1400 466',
-          'M600 410 C650 402 700 412 750 406',
-          'M60 560 C110 552 150 562 200 556',
-        ]}
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden>
+      <defs>
+        <linearGradient id="sc-haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: v('haze'), stopOpacity: 0 }} />
+          <stop offset="0.7" style={{ stopColor: v('haze'), stopOpacity: 1 }} />
+          <stop offset="1" style={{ stopColor: v('haze'), stopOpacity: 0.2 }} />
+        </linearGradient>
+        <linearGradient id="sc-ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: v('l2a') }} />
+          <stop offset="1" style={{ stopColor: v('l2b') }} />
+        </linearGradient>
+        <linearGradient id="sc-water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: v('water1') }} />
+          <stop offset="1" style={{ stopColor: v('water2') }} />
+        </linearGradient>
+      </defs>
+
+      {/* sky life: thin clouds and a few birds near the sun */}
+      <Cloud x={640} y={210} w={220} o={0.8} />
+      <Cloud x={1290} y={300} w={170} o={0.6} />
+      <Cloud x={180} y={300} w={140} o={0.5} />
+      <path d="M1190 236 q6 -6 12 0 q6 -6 12 0 M1222 220 q5 -5 10 0 q5 -5 10 0 M1168 214 q4 -4 8 0 q4 -4 8 0" stroke={v('bird')} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+
+      {/* the far range, then the town in haze */}
+      <path
+        d="M0 418 C90 400 170 392 260 398 C340 403 380 384 460 380 C560 375 620 396 720 394 C820 392 870 380 960 384 C1080 389 1180 396 1300 390 C1420 384 1500 396 1600 392 V480 H0 Z"
+        fill={v('l5')}
       />
-      {/* the wadi under the bridge */}
-      <path d="M790 268 C820 330 860 400 875 445 C890 490 920 560 950 640 H1000 C970 560 940 490 922 443 C905 398 870 330 840 268Z" fill="var(--sc-water)" />
-      <Road points={L.road} />
-      <Bridge x={898} y={452} s={0.8} />
-      <Gate x={82} y={430} s={0.95} />
-      <Oasis x={548} y={318} s={0.9} />
-      <Stall x={792} y={428} s={0.92} />
-      <Cafe x={1180} y={300} s={0.9} />
-      <Palm x={318} y={560} s={0.95} />
-      <Palm x={348} y={548} s={0.7} flip />
-      <Palm x={640} y={600} s={0.8} />
-      <Palm x={1385} y={420} s={1.05} flip />
-      <Palm x={1250} y={590} s={0.85} />
-      <Star8 x={1380} y={600} r={7} fill="var(--sc-ripple)" />
-      <Star8 x={40} y={620} r={6} fill="var(--sc-ripple)" />
-    </svg>
-  );
-}
+      <Skyline x={1150} y={440} s={1} />
+      <rect x={0} y={330} width={W} height={150} fill="url(#sc-haze)" />
 
-export function TallArt() {
-  const L = TALL;
-  return (
-    <svg viewBox={`0 0 ${L.w} ${L.h}`} className="block h-auto w-full" aria-hidden>
-      <Skyline x={195} y={128} s={0.62} />
-      <path d="M0 124 C80 108 160 132 230 118 C300 106 350 124 390 114 V170 H0Z" fill="var(--sc-dune3)" />
-      <path d="M0 152 C100 136 200 166 300 150 C340 144 370 152 390 148 V210 H0Z" fill="var(--sc-dune2)" />
-      <path d="M0 186 C120 170 260 202 390 182 V1200 H0Z" fill="var(--sc-sand)" />
-      <Ripples
-        lines={[
-          'M20 230 C60 222 100 232 140 226',
-          'M250 260 C290 252 330 262 370 256',
-          'M10 430 C50 422 90 432 130 426',
-          'M240 640 C280 632 320 642 370 636',
-          'M20 860 C60 852 100 862 140 856',
-          'M240 1060 C280 1052 330 1062 380 1056',
-          'M10 1180 C60 1170 110 1182 160 1176',
-        ]}
-      />
-      {/* the wadi under the bridge */}
-      <path d="M0 800 C100 815 160 835 195 842 C240 850 320 860 390 862 V900 C320 898 240 888 195 880 C150 872 90 852 0 838Z" fill="var(--sc-water)" />
-      <Road points={L.road} />
-      <Bridge x={195} y={862} s={0.62} />
-      <Gate x={282} y={292} s={0.72} />
-      <Oasis x={112} y={505} s={0.72} />
-      <Stall x={290} y={722} s={0.75} />
-      <Cafe x={310} y={1120} s={0.7} />
-      <Palm x={30} y={330} s={0.75} />
-      <Palm x={360} y={430} s={0.7} flip />
-      <Palm x={30} y={660} s={0.8} />
-      <Palm x={40} y={1060} s={0.75} flip />
-      <Palm x={365} y={820} s={0.65} />
-      <Star8 x={355} y={1180} r={6} fill="var(--sc-ripple)" />
+      {/* far dunes, with a caravan on the crest */}
+      <Dune x0={-80} x1={560} cx={250} cy={430} base={500} lit={v('l3a')} shade={v('l3b')} />
+      <Dune x0={380} x1={980} cx={700} cy={446} base={505} lit={v('l3a')} shade={v('l3b')} />
+      <Dune x0={900} x1={1700} cx={1330} cy={444} base={505} lit={v('l3a')} shade={v('l3b')} />
+      <g opacity={0.9}>
+        <Camel x={372} y={437} s={0.62} />
+        <Camel x={400} y={438} s={0.6} />
+        <Camel x={426} y={440} s={0.58} />
+      </g>
+
+      {/* the oasis behind the road */}
+      <ellipse cx={610} cy={474} rx={92} ry={11} fill="url(#sc-water)" />
+      <path d="M560 472 h40 M630 476 h34" stroke={v('water-hi')} strokeWidth={2} strokeLinecap="round" />
+      <Palm x={556} y={474} s={0.78} lean={-1} h={150} />
+      <Palm x={600} y={470} s={0.62} lean={1} h={140} />
+      <Palm x={668} y={472} s={0.86} lean={1} h={160} />
+      <Grass x={530} y={476} s={0.8} />
+      <Grass x={690} y={478} s={0.7} />
+
+      {/* the ground the road runs on */}
+      <path d={`${road} L1660 760 L-60 760 Z`} fill="url(#sc-ground)" />
+      <g stroke={v('ripple')} strokeWidth={1.6} fill="none" strokeLinecap="round" opacity={0.7}>
+        <path d="M60 640 C110 632 160 636 210 630" />
+        <path d="M330 600 C390 590 450 596 510 588" />
+        <path d="M600 620 C660 610 720 616 780 608" />
+        <path d="M1110 600 C1170 590 1230 596 1290 588" />
+        <path d="M1400 560 C1450 552 1500 556 1560 550" />
+      </g>
+
+
+      <Gate x={95} y={580} s={1} />
+      <Palm x={318} y={548} s={0.7} lean={1} h={150} />
+      <Stall x={830} y={532} s={0.95} />
+      <Bridge x={960} y={531} />
+      <Cafe x={1488} y={461} s={1} />
+      <Palm x={1618} y={456} s={0.9} lean={-1} h={160} />
+      <Palm x={1244} y={492} s={0.7} lean={1} h={150} />
+
+      {/* the road: its shadowed edge, the surface, the sunlit rim */}
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={road} stroke={v('path-edge')} strokeWidth={17} transform="translate(0 4)" />
+        <path d={road} stroke={v('path')} strokeWidth={14} />
+        <path d={road} stroke={v('path-rim')} strokeWidth={2.5} transform="translate(0 -5.5)" />
+      </g>
+
+      {/* foreground: the nearest dunes, darker and warmer */}
+      <Dune x0={-120} x1={560} cx={140} cy={642} base={720} lit={v('l1a')} shade={v('l1b')} />
+      <Dune x0={420} x1={1080} cx={760} cy={664} base={720} lit={v('l1a')} shade={v('l1b')} />
+      <Dune x0={1000} x1={1720} cx={1440} cy={636} base={720} lit={v('l1a')} shade={v('l1b')} />
+      <Grass x={120} y={652} s={1.2} />
+      <Grass x={980} y={690} s={1} />
+      <Grass x={1500} y={648} s={1.2} />
+      <Grass x={400} y={694} s={0.9} />
     </svg>
   );
 }
@@ -310,8 +483,8 @@ export function TallArt() {
 export function LanternMark({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 52" width={26} height={42} className={className} aria-hidden>
-      <path d="M16 0 V6" stroke="var(--sc-ink)" strokeWidth={1.6} />
-      <circle cx={16} cy={8} r={3} fill="none" stroke="var(--sc-ink)" strokeWidth={1.6} />
+      <path d="M16 0 V6" stroke="var(--sc-accent)" strokeWidth={1.6} />
+      <circle cx={16} cy={8} r={3} fill="none" stroke="var(--sc-accent)" strokeWidth={1.6} />
       <path d="M8 18 L16 11 L24 18Z" fill="var(--sc-accent)" />
       <path d="M7 18 H25 L28 30 L22 44 H10 L4 30Z" fill="var(--sc-lamp)" stroke="var(--sc-accent)" strokeWidth={2} strokeLinejoin="round" />
       <path d="M16 20 V42 M7 30 H25" stroke="var(--sc-accent)" strokeWidth={1.2} strokeOpacity={0.6} />

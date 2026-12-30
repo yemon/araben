@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LETTERS } from '@/lib/alphabet';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useT } from '@/lib/i18n/t';
 import { readList, readNumber, useVisits } from '@/lib/progress';
 import { Icon } from '@/components/icons';
-import { LanternMark, TALL, TallArt, WIDE, WideArt, type Layout } from './SceneArt';
+import { LanternMark, SCENE, SceneArt, type Layout } from './SceneArt';
 
 /**
  * The home page's hero: the way from the alphabet to conversation as a road
@@ -47,6 +47,7 @@ const L = {
   all: { bn: 'সব দেখো', en: 'See all' },
   close: { bn: 'বন্ধ করো', en: 'Close' },
   here: { bn: 'তুমি এখানে', en: 'You are here' },
+  swipe: { bn: 'পথ ধরে সরিয়ে দেখো', en: 'Swipe along the road' },
   stage: { bn: (n: number) => `ধাপ ${bnNum(n)}`, en: (n: number) => `Stage ${n}` },
 };
 
@@ -169,6 +170,15 @@ export function Journey({ lists }: { lists: JourneyLists }) {
   const selected = open === 'quran' ? quran : stages.find((s) => s.id === open);
   const pct = (p: number) => `${num(Math.round(p * 100))}%`;
 
+  // On a narrow screen, open the panorama at the stop the visitor is at.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const x = (SCENE.stops[currentIdx][0] / SCENE.w) * el.scrollWidth;
+    el.scrollLeft = Math.max(0, x - el.clientWidth * 0.4);
+  }, [currentIdx]);
+
   const markers = (layout: Layout, size: 'wide' | 'tall') => (
     <div className="absolute inset-0">
       {stages.map((s, i) => (
@@ -260,17 +270,18 @@ export function Journey({ lists }: { lists: JourneyLists }) {
         </div>
       </div>
 
-      {/* The road. */}
-      {/* On a wide screen the land rises behind the title: the skyline is on the right. */}
-      <div className="j-land md:-mt-20 lg:-mt-32">
-        <div className="relative mx-auto hidden md:block">
-          <WideArt />
-          {markers(WIDE, 'wide')}
+      {/* The road: one panorama. On a desk the land rises behind the title (the
+          skyline is on the right); narrower screens swipe along it sideways. */}
+      <div className="j-land -mt-24 sm:-mt-28 lg:-mt-36">
+        <div ref={scroller} className="j-scroll overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+          <div className="relative w-[1180px] sm:w-[1320px] lg:w-full">
+            <SceneArt />
+            {markers(SCENE, 'wide')}
+          </div>
         </div>
-        <div className="relative mx-auto max-w-[30rem] md:hidden">
-          <TallArt />
-          {markers(TALL, 'tall')}
-        </div>
+        <p className="pointer-events-none relative -mt-10 flex justify-center pb-3 lg:hidden" aria-hidden>
+          <span className={`j-label rounded-full px-3 py-1 text-xs font-medium text-fg-2 ${bn}`}>← {t(L.swipe)} →</span>
+        </p>
       </div>
 
       {selected && (
