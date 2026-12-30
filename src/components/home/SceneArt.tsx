@@ -8,8 +8,9 @@
  * is in the fills.
  *
  * Every colour is a --sc-* variable (globals.css), so each reading theme is
- * a time of day. The stops' positions are exported for the HTML markers
- * laid over the art.
+ * a time of day. There are two compositions, the wide panorama and a tall
+ * one for phones (TallArt); the stops' positions are exported for the HTML
+ * markers laid over the art.
  */
 
 export type Pt = [number, number];
@@ -285,14 +286,14 @@ function Stall({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
  * cut between the banks, and through its one arch the far wall of the
  * ravine and the water show.
  */
-function Bridge({ x, y }: { x: number; y: number }) {
+function Bridge({ x, y, s = 1, water = 'sc-water' }: { x: number; y: number; s?: number; water?: string }) {
   const span = 'M-80 -12 H80 V2 C62 36 46 76 28 96 H-28 C-46 76 -62 36 -78 6 Z';
   const arch = 'M-30 96 V72 C-30 38 30 38 30 72 V96 Z';
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
       {/* the ravine behind, and its stream */}
       <path d="M-76 5 C-60 35 -44 75 -26 95 H26 C44 75 60 35 76 1 Z" fill={v('l1b')} />
-      <path d="M-40 84 C-28 96 28 96 40 84 L36 96 H-36 Z" fill="url(#sc-water)" />
+      <path d="M-40 84 C-28 96 28 96 40 84 L36 96 H-36 Z" fill={`url(#${water})`} />
       {/* the masonry with its arch cut out */}
       <path d={`${span} ${arch}`} fill={v('wall')} fillRule="evenodd" />
       <path d="M-38 96 V71 C-38 30 38 30 38 71 V96 H30 V72 C30 38 -30 38 -30 72 V96 Z" fill={v('wall-sh')} />
@@ -475,6 +476,155 @@ export function SceneArt() {
       <Grass x={980} y={690} s={1} />
       <Grass x={1500} y={648} s={1.2} />
       <Grass x={400} y={694} s={0.9} />
+    </svg>
+  );
+}
+
+/* ---------- the tall composition, for phones ---------- */
+
+/**
+ * On a phone the road runs top to bottom: from the town gate up by the
+ * skyline it switches back and forth down terraces of dune to the teahouse
+ * in the foreground. Same side-on view and light as the panorama: each
+ * terrace lower down is nearer, so a little larger and warmer, and the
+ * ones above pale into the haze.
+ */
+export const TALL: Layout = {
+  w: 390,
+  h: 1400,
+  stops: [
+    [272, 320],
+    [128, 562],
+    [272, 804],
+    [124, 1042],
+    [272, 1284],
+  ],
+  quran: [338, 112],
+};
+
+// Level in front of each landmark, switching back down the edges between.
+const TALL_ROAD: Pt[] = [
+  [-30, 324],
+  [92, 322],
+  [272, 320],
+  [352, 392],
+  [374, 490],
+  [336, 560],
+  [220, 563],
+  [128, 562],
+  [40, 640],
+  [22, 740],
+  [60, 800],
+  [272, 804],
+  [352, 872],
+  [372, 960],
+  [345, 1026],
+  [276, 1030],
+  [200, 1034],
+  [124, 1042],
+  [38, 1120],
+  [20, 1220],
+  [58, 1282],
+  [272, 1284],
+  [420, 1300],
+];
+
+// Each terrace: where its top edge sits, and its tones from crest to foot.
+const TERRACES: { y: number; top: string; foot: string }[] = [
+  { y: 300, top: 'l3a', foot: 'l3b' },
+  { y: 546, top: 'l3a', foot: 'l2b' },
+  { y: 784, top: 'l2a', foot: 'l2b' },
+  { y: 1024, top: 'l2a', foot: 'l1b' },
+  { y: 1262, top: 'l1a', foot: 'l1b' },
+];
+
+export function TallArt() {
+  const W = TALL.w,
+    H = TALL.h;
+  const road = smooth(TALL_ROAD);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden>
+      <defs>
+        <linearGradient id="sct-haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: v('haze'), stopOpacity: 0 }} />
+          <stop offset="0.75" style={{ stopColor: v('haze'), stopOpacity: 1 }} />
+          <stop offset="1" style={{ stopColor: v('haze'), stopOpacity: 0.2 }} />
+        </linearGradient>
+        <linearGradient id="sct-water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: v('water1') }} />
+          <stop offset="1" style={{ stopColor: v('water2') }} />
+        </linearGradient>
+        {TERRACES.map((t, i) => (
+          <linearGradient key={i} id={`sct-t${i}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style={{ stopColor: v(t.top) }} />
+            <stop offset="0.45" style={{ stopColor: v(t.foot) }} />
+          </linearGradient>
+        ))}
+      </defs>
+
+      {/* sky: a thin cloud, birds by the sun */}
+      <Cloud x={40} y={150} w={120} o={0.6} />
+      <path d="M250 70 q5 -5 10 0 q5 -5 10 0 M276 56 q4 -4 8 0 q4 -4 8 0" stroke={v('bird')} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+
+      {/* the far range and the town in haze, with a caravan below it */}
+      <path d="M0 236 C60 222 120 216 190 222 C260 228 320 214 390 218 V320 H0 Z" fill={v('l5')} />
+      <Skyline x={222} y={262} s={0.56} />
+      <rect x={0} y={170} width={W} height={120} fill="url(#sct-haze)" />
+      <g opacity={0.85}>
+        <Camel x={24} y={290} s={0.42} />
+        <Camel x={44} y={291} s={0.4} />
+      </g>
+
+      {/* the terraces, the nearer over the farther */}
+      {TERRACES.map((t, i) => (
+        <g key={i}>
+          <path
+            d={`M0 ${t.y + 6} C80 ${t.y - 6} 170 ${t.y + 8} 260 ${t.y + 2} C320 ${t.y - 2} 360 ${t.y + 4} 390 ${t.y + 2} V${H + 20} H0 Z`}
+            fill={`url(#sct-t${i})`}
+          />
+          {/* the sunlit face of each terrace, on the right */}
+          <path
+            d={`M300 ${t.y + 1} C340 ${t.y - 1} 372 ${t.y + 4} 390 ${t.y + 2} V${t.y + 90} C370 ${t.y + 60} 340 ${t.y + 26} 300 ${t.y + 1} Z`}
+            fill={v(t.top)}
+            opacity={0.7}
+          />
+        </g>
+      ))}
+      <g stroke={v('ripple')} strokeWidth={1.4} fill="none" strokeLinecap="round" opacity={0.7}>
+        <path d="M150 420 C190 412 230 416 270 410" />
+        <path d="M40 690 C80 682 120 686 160 680" />
+        <path d="M200 930 C240 922 280 926 320 920" />
+        <path d="M60 1180 C100 1172 140 1176 180 1170" />
+        <path d="M180 1380 C220 1372 260 1376 300 1370" />
+      </g>
+
+      {/* 1: the gate */}
+      <Gate x={92} y={324} s={0.6} />
+      <Palm x={168} y={322} s={0.42} lean={1} h={150} />
+      {/* 2: the oasis */}
+      <ellipse cx={288} cy={548} rx={62} ry={8} fill="url(#sct-water)" />
+      <path d="M258 547 h26 M300 550 h22" stroke={v('water-hi')} strokeWidth={1.6} strokeLinecap="round" />
+      <Palm x={250} y={548} s={0.52} lean={-1} h={150} />
+      <Palm x={324} y={546} s={0.6} lean={1} h={160} />
+      <Grass x={232} y={550} s={0.7} />
+      {/* 3: the market stall */}
+      <Stall x={104} y={796} s={0.8} />
+      <Palm x={352} y={784} s={0.66} lean={-1} h={150} />
+      {/* 4: the bridge over the wadi */}
+      <Bridge x={276} y={1031} s={0.78} water="sct-water" />
+      <Grass x={40} y={1046} s={0.9} />
+      {/* 5: the teahouse */}
+      <Cafe x={92} y={1276} s={0.82} />
+      <Palm x={362} y={1266} s={0.85} lean={-1} h={160} />
+
+      {/* the road down the switchbacks */}
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={road} stroke={v('path-edge')} strokeWidth={15} transform="translate(0 3.5)" />
+        <path d={road} stroke={v('path')} strokeWidth={12} />
+        <path d={road} stroke={v('path-rim')} strokeWidth={2} transform="translate(0 -4.5)" />
+      </g>
+      <Grass x={330} y={1390} s={1.1} />
+      <Grass x={20} y={1392} s={1} />
     </svg>
   );
 }

@@ -7,7 +7,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import { useT } from '@/lib/i18n/t';
 import { readList, readNumber, setDone, useDone } from '@/lib/progress';
 import { Icon } from '@/components/icons';
-import { LanternMark, SCENE, SceneArt, type Layout } from './SceneArt';
+import { LanternMark, SCENE, SceneArt, TALL, TallArt, type Layout } from './SceneArt';
 
 /**
  * The home page's hero: the way from the alphabet to conversation as a road
@@ -303,14 +303,19 @@ export function Journey({ lists }: { lists: JourneyLists }) {
 
       {/* The road: one panorama. On a desk the land rises behind the title (the
           skyline is on the right); narrower screens swipe along it sideways. */}
-      <div className="j-land -mt-24 sm:-mt-28 lg:-mt-36">
-        <div ref={scroller} className="j-scroll overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:overflow-visible [&::-webkit-scrollbar]:hidden">
-          <div className="relative w-[1180px] sm:w-[1320px] lg:w-full">
+      <div className="j-land -mt-20 md:-mt-28 lg:-mt-36">
+        {/* A phone: the road top to bottom, down terraced dunes. */}
+        <div className="relative mx-auto max-w-[30rem] md:hidden">
+          <TallArt />
+          {markers(TALL, 'tall')}
+        </div>
+        <div ref={scroller} className="j-scroll hidden overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:block lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+          <div className="relative w-[1320px] lg:w-full">
             <SceneArt />
             {markers(SCENE, 'wide')}
           </div>
         </div>
-        <p className="pointer-events-none relative -mt-10 flex justify-center pb-3 lg:hidden" aria-hidden>
+        <p className="pointer-events-none relative -mt-10 hidden justify-center pb-3 md:flex lg:hidden" aria-hidden>
           <span className={`j-label rounded-full px-3 py-1 text-xs font-medium text-fg-2 ${bn}`}>← {t(L.swipe)} →</span>
         </p>
       </div>
