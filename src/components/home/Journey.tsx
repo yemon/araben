@@ -1,0 +1,436 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { LETTERS } from '@/lib/alphabet';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { useT } from '@/lib/i18n/t';
+import { readList, readNumber, useVisits } from '@/lib/progress';
+import { Icon } from '@/components/icons';
+import { LanternMark, TALL, TallArt, WIDE, WideArt, type Layout } from './SceneArt';
+
+/**
+ * The home page's hero: the way from the alphabet to conversation as a road
+ * through a desert town, in five stops. Each stop fills a ring and earns up
+ * to three stars from what the visitor has done on this device (pages
+ * opened, game scores, words ticked, lib/progress.ts); a lantern hangs over
+ * the stop they are at, and Continue takes them to their next lesson. The
+ * mosque on the skyline is the Quran, a road of its own.
+ */
+
+type Bi = { bn: string; en: string };
+type Part = { label: Bi; done: number; total: number };
+type Stage = { id: string; glyph: string; title: Bi; desc: Bi; index: string; next: string; parts: Part[]; p: number };
+
+export type JourneyLists = { basics: string[]; grammar: string[]; scenarios: string[]; surahs: string[] };
+
+const BN = '০১২৩৪৫৬৭৮৯';
+const bnNum = (n: number | string) => String(n).replace(/\d/g, (d) => BN[+d]);
+const stars = (p: number) => (p >= 1 ? 3 : p >= 2 / 3 ? 2 : p >= 1 / 3 ? 1 : 0);
+
+const L = {
+  kicker: { bn: 'رِحْلَةُ الْعَرَبِيَّةِ', en: 'رِحْلَةُ الْعَرَبِيَّةِ' },
+  h1: { bn: 'বাংলায় আরবি শেখো, প্রথম হরফ থেকে কথোপকথন পর্যন্ত', en: 'Learn Arabic in Bangla, from the first letter to conversation' },
+  lead: {
+    bn: 'পাঁচটি ধাপের পথ। প্রতিটি পাঠে তারা জমবে, আর যেখানে থেমেছিলে সেখান থেকেই আবার শুরু করতে পারবে।',
+    en: 'A road in five stages. Every lesson earns stars, and you can always pick up where you left off.',
+  },
+  level: { bn: (n: number) => `ধাপ ${bnNum(n)}/৫`, en: (n: number) => `Stage ${n} of 5` },
+  journey: { bn: 'তোমার যাত্রা', en: 'Your journey' },
+  starsOf: { bn: (n: number) => `${bnNum(n)}/১৫ তারা`, en: (n: number) => `${n}/15 stars` },
+  start: { bn: 'যাত্রা শুরু করো', en: 'Start the journey' },
+  cont: { bn: 'চালিয়ে যাও', en: 'Continue' },
+  nextUp: { bn: 'পরের পাঠ', en: 'Next lesson' },
+  saved: { bn: 'অগ্রগতি এই ডিভাইসেই জমা থাকে।', en: 'Progress is kept on this device.' },
+  open: { bn: 'এই ধাপে যাও', en: 'Go to this stage' },
+  revisit: { bn: 'আবার দেখো', en: 'Revisit' },
+  all: { bn: 'সব দেখো', en: 'See all' },
+  close: { bn: 'বন্ধ করো', en: 'Close' },
+  here: { bn: 'তুমি এখানে', en: 'You are here' },
+  stage: { bn: (n: number) => `ধাপ ${bnNum(n)}`, en: (n: number) => `Stage ${n}` },
+};
+
+function buildStages(lists: JourneyLists, visits: Record<string, number>, nums: { listen: number; match: number; known: number }) {
+  const seen = (p: string) => !!visits[p];
+  const letters = LETTERS.map((l) => l.slug);
+  const firstUnseen = (slugs: string[], path: (s: string) => string, fallback: string) => {
+    const s = slugs.find((x) => !seen(path(x)));
+    return s ? path(s) : fallback;
+  };
+  const count = (slugs: string[], path: (s: string) => string) => slugs.filter((x) => seen(path(x))).length;
+  const frac = (parts: Part[]) => parts.reduce((n, x) => n + Math.min(1, x.total ? x.done / x.total : 0), 0) / parts.length;
+
+  const letterPage = (s: string) => `/alphabet/${s}/`;
+  const tracePage = (s: string) => `/practice/trace/letter-${s}/`;
+  const listen = Math.min(10, nums.listen),
+    match = Math.min(10, nums.match);
+
+  const raw: Omit<Stage, 'p'>[] = [
+    {
+      id: 'letters',
+      glyph: 'أ',
+      title: { bn: 'হরফ চেনা', en: 'Meet the letters' },
+      desc: {
+        bn: '২৮টি হরফের নাম, আকার আর উচ্চারণ। প্রতিটি হরফের পাতা খুললে একটি করে গোনা হয়।',
+        en: 'The names, shapes and sounds of the 28 letters. Every letter page you open counts.',
+      },
+      index: '/alphabet/',
+      next: firstUnseen(letters, letterPage, '/alphabet/'),
+      parts: [{ label: { bn: 'হরফের পাতা', en: 'Letter pages' }, done: count(letters, letterPage), total: 28 }],
+    },
+    {
+      id: 'sounds',
+      glyph: 'بَ',
+      title: { bn: 'শোনা ও লেখা', en: 'Hear and write' },
+      desc: {
+        bn: 'দুটি শোনার খেলায় ১০-এ ১০ তোলো, আর প্রতিটি হরফ আঙুল দিয়ে লিখে দেখো।',
+        en: 'Score 10 out of 10 in both listening games, and trace every letter with your finger.',
+      },
+      index: '/practice/',
+      next: listen < 10 ? '/practice/listen/' : match < 10 ? '/practice/sound-match/' : firstUnseen(letters, tracePage, '/practice/letters/'),
+      parts: [
+        { label: { bn: 'শুনে হরফ চেনো: সেরা স্কোর', en: 'Hear it, find the letter: best' }, done: listen, total: 10 },
+        { label: { bn: 'হরফ দেখে আওয়াজ চেনো: সেরা স্কোর', en: 'See it, find the sound: best' }, done: match, total: 10 },
+        { label: { bn: 'লেখা হরফ', en: 'Letters traced' }, done: count(letters, tracePage), total: 28 },
+      ],
+    },
+    {
+      id: 'words',
+      glyph: 'قَلَم',
+      title: { bn: 'প্রথম শব্দ', en: 'First words' },
+      desc: { bn: 'সালাম, সংখ্যা, খাবার, পরিবার: বিষয় ধরে সাজানো দৈনন্দিন শব্দ, উচ্চারণসহ।', en: 'Greetings, numbers, food, family: everyday words by topic, with audio.' },
+      index: '/basics/',
+      next: firstUnseen(lists.basics, (s) => `/basics/${s}/`, '/basics/'),
+      parts: [{ label: { bn: 'বিষয়', en: 'Topics' }, done: count(lists.basics, (s) => `/basics/${s}/`), total: lists.basics.length }],
+    },
+    {
+      id: 'grammar',
+      glyph: 'أَنَا',
+      title: { bn: 'বাক্য গঠন', en: 'Building sentences' },
+      desc: { bn: 'আরবি বাক্য কীভাবে গড়ে ওঠে, বাংলার সঙ্গে মিলিয়ে ধাপে ধাপে।', en: 'How Arabic sentences are built, step by step and compared with Bangla.' },
+      index: '/grammar/',
+      next: firstUnseen(lists.grammar, (s) => `/grammar/${s}/`, '/grammar/'),
+      parts: [{ label: { bn: 'অধ্যায়', en: 'Chapters' }, done: count(lists.grammar, (s) => `/grammar/${s}/`), total: lists.grammar.length }],
+    },
+    {
+      id: 'talk',
+      glyph: 'مَرْحَبًا',
+      title: { bn: 'কথোপকথন', en: 'Conversation' },
+      desc: {
+        bn: 'রেস্তোরাঁ, ট্যাক্সি, হোটেলের মতো বাস্তব পরিস্থিতির ভিডিও, প্রতিটি লাইন শব্দ ধরে ভাঙা।',
+        en: 'Videos of real situations like a restaurant, a taxi or a hotel, each line broken into words.',
+      },
+      index: '/scenarios/',
+      next: firstUnseen(lists.scenarios, (s) => `/scenarios/${s}/`, '/scenarios/'),
+      parts: [{ label: { bn: 'কথোপকথন', en: 'Conversations' }, done: count(lists.scenarios, (s) => `/scenarios/${s}/`), total: lists.scenarios.length }],
+    },
+  ];
+  const quran: Omit<Stage, 'p'> = {
+    id: 'quran',
+    glyph: 'اقْرَأْ',
+    title: { bn: 'কুরআন', en: 'The Quran' },
+    desc: { bn: 'শব্দে শব্দে সূরা পড়ো, আর সবচেয়ে বেশি আসা ৫০০ শব্দ শিখে ফেলো।', en: 'Read surahs word by word, and learn the 500 most common words.' },
+    index: '/surahs/',
+    next: firstUnseen(lists.surahs, (s) => `/surahs/${s}/`, '/quran-words/'),
+    parts: [
+      { label: { bn: 'সূরা', en: 'Surahs' }, done: count(lists.surahs, (s) => `/surahs/${s}/`), total: lists.surahs.length },
+      { label: { bn: 'জানা শব্দ (৫০০-এর মধ্যে)', en: 'Words known (of 500)' }, done: nums.known, total: 500 },
+    ],
+  };
+  const withP = (s: Omit<Stage, 'p'>): Stage => ({ ...s, p: frac(s.parts) });
+  return { stages: raw.map(withP), quran: withP(quran) };
+}
+
+export function Journey({ lists }: { lists: JourneyLists }) {
+  const t = useT();
+  const { lang } = useLang();
+  const bn = lang === 'bn' ? 'bn' : '';
+  const num = (n: number) => (lang === 'bn' ? bnNum(n) : String(n));
+  const visits = useVisits();
+  const [nums, setNums] = useState({ listen: 0, match: 0, known: 0 });
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNums({ listen: readNumber('araben-quiz-best-listen'), match: readNumber('araben-quiz-best-match'), known: readList('araben-q500-known').length });
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const { stages, quran } = useMemo(() => buildStages(lists, visits, nums), [lists, visits, nums]);
+  const currentIdx = Math.max(0, stages.findIndex((s) => s.p < 1));
+  const current = stages[currentIdx === -1 ? stages.length - 1 : currentIdx];
+  const overall = stages.reduce((n, s) => n + s.p, 0) / stages.length;
+  const starCount = stages.reduce((n, s) => n + stars(s.p), 0);
+  const started = overall > 0;
+  const selected = open === 'quran' ? quran : stages.find((s) => s.id === open);
+  const pct = (p: number) => `${num(Math.round(p * 100))}%`;
+
+  const markers = (layout: Layout, size: 'wide' | 'tall') => (
+    <div className="absolute inset-0">
+      {stages.map((s, i) => (
+        <Stop
+          key={s.id}
+          stage={s}
+          n={i + 1}
+          at={layout.stops[i]}
+          layout={layout}
+          size={size}
+          current={i === currentIdx}
+          onOpen={() => setOpen(s.id)}
+          label={t(s.title)}
+          sub={pct(s.p)}
+          aria={`${t(L.stage)(i + 1)}: ${t(s.title)}, ${pct(s.p)}`}
+          here={t(L.here)}
+        />
+      ))}
+      <Stop
+        stage={quran}
+        at={layout.quran}
+        layout={layout}
+        size={size}
+        small
+        onOpen={() => setOpen('quran')}
+        label={t(quran.title)}
+        sub={pct(quran.p)}
+        aria={`${t(quran.title)}, ${pct(quran.p)}`}
+        here={t(L.here)}
+      />
+    </div>
+  );
+
+  return (
+    <section className="journey relative" aria-labelledby="journey-h">
+      {/* Sky: the title, the score and Continue. */}
+      <div className="j-sky relative overflow-hidden">
+        <svg className="j-pattern absolute inset-0 h-full w-full" aria-hidden>
+          <defs>
+            <pattern id="j-star8" width="56" height="56" patternUnits="userSpaceOnUse">
+              <g transform="translate(28 28)" fill="none" stroke="var(--sc-pattern)" strokeWidth="1">
+                <rect x="-11" y="-11" width="22" height="22" />
+                <rect x="-11" y="-11" width="22" height="22" transform="rotate(45)" />
+              </g>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#j-star8)" />
+        </svg>
+        <div className="j-sun absolute right-[8%] top-8 h-20 w-20 rounded-full md:right-[12%] md:top-12 md:h-28 md:w-28" aria-hidden />
+        <div className="j-night-stars absolute inset-0" aria-hidden />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-4 pt-8 md:pb-6 md:pt-14">
+          <p lang="ar" dir="rtl" className="ar text-left text-[1.6rem] leading-none text-[color:var(--sc-ink)] md:text-[2rem]" style={{ direction: 'rtl', textAlign: 'left' }}>
+            {t(L.kicker)}
+          </p>
+          <h1 id="journey-h" className={`display mt-3 max-w-[40rem] text-[2rem] leading-[1.15] tracking-tight text-fg sm:text-[2.6rem] md:text-[3.1rem] ${bn}`}>
+            {t(L.h1)}
+          </h1>
+          <p className={`mt-3 max-w-[36rem] text-[15px] leading-relaxed text-fg-2 md:text-[17px] ${bn}`}>{t(L.lead)}</p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            <div className="j-hud flex min-w-0 flex-1 items-center gap-4 rounded-2xl px-4 py-3 sm:max-w-[26rem]">
+              <div className="min-w-0 flex-1">
+                <div className={`flex items-baseline justify-between gap-2 text-[13px] text-fg-2 ${bn}`}>
+                  <span className="truncate">
+                    {t(L.level)(currentIdx + 1)}: <span className="font-semibold text-fg">{t(current.title)}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums text-fg">{pct(overall)}</span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[color:var(--sc-track)]">
+                  <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${overall * 100}%`, background: 'var(--sc-accent)' }} />
+                </div>
+              </div>
+              <div className={`flex shrink-0 items-center gap-1 text-[13px] font-semibold text-fg ${bn}`} title={t(L.starsOf)(starCount)}>
+                <StarIcon on />
+                {num(starCount)}
+                <span className="font-normal text-muted">/{num(15)}</span>
+              </div>
+            </div>
+            <Link href={current.next} className="btn btn-primary shrink-0 justify-center">
+              <span className={bn}>{started ? t(L.cont) : t(L.start)}</span>
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          </div>
+          <p className={`mt-2 text-xs text-muted ${bn}`}>
+            {started ? `${t(L.nextUp)}: ${t(current.title)}. ` : ''}
+            {t(L.saved)}
+          </p>
+        </div>
+      </div>
+
+      {/* The road. */}
+      {/* On a wide screen the land rises behind the title: the skyline is on the right. */}
+      <div className="j-land md:-mt-20 lg:-mt-32">
+        <div className="relative mx-auto hidden md:block">
+          <WideArt />
+          {markers(WIDE, 'wide')}
+        </div>
+        <div className="relative mx-auto max-w-[30rem] md:hidden">
+          <TallArt />
+          {markers(TALL, 'tall')}
+        </div>
+      </div>
+
+      {selected && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/20 md:bg-transparent" onClick={() => setOpen(null)} aria-hidden />
+          <div
+            role="dialog"
+            aria-labelledby="j-panel-h"
+            className="j-panel sheet-in fixed inset-x-3 z-50 mx-auto max-w-md rounded-2xl border border-border bg-surface p-4 shadow-2xl md:inset-x-0 md:w-[26rem]"
+          >
+            <div className="flex items-start gap-3">
+              <span lang="ar" dir="rtl" className="ar flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" style={{ fontSize: selected.glyph.length > 3 ? '0.95rem' : '1.5rem', lineHeight: 1 }}>
+                {selected.glyph}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h2 id="j-panel-h" className={`text-lg font-semibold text-fg ${bn}`}>
+                    {t(selected.title)}
+                  </h2>
+                  <span className="flex">
+                    {[0, 1, 2].map((k) => (
+                      <StarIcon key={k} on={k < stars(selected.p)} />
+                    ))}
+                  </span>
+                </div>
+                <p className={`mt-0.5 text-sm leading-snug text-fg-2 ${bn}`}>{t(selected.desc)}</p>
+              </div>
+              <button type="button" onClick={() => setOpen(null)} aria-label={t(L.close)} className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-[color:var(--bg)]">
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+            <ul className="mt-3 space-y-2">
+              {selected.parts.map((x) => (
+                <li key={x.label.en}>
+                  <div className={`flex justify-between text-[13px] text-fg-2 ${bn}`}>
+                    <span>{t(x.label)}</span>
+                    <span className="tabular-nums text-fg">
+                      {num(x.done)}/{num(x.total)}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[color:var(--sc-track)]">
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (x.done / Math.max(1, x.total)) * 100)}%`, background: 'var(--sc-accent)' }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex gap-2">
+              <Link href={selected.next} className="btn btn-primary flex-1 justify-center text-sm">
+                <span className={bn}>{selected.p >= 1 ? t(L.revisit) : selected.p > 0 ? t(L.cont) : t(L.open)}</span>
+              </Link>
+              <Link href={selected.index} className="btn btn-ghost text-sm">
+                <span className={bn}>{t(L.all)}</span>
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function StarIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={15} height={15} aria-hidden>
+      <path
+        d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+        fill={on ? 'var(--sc-star)' : 'var(--sc-track)'}
+        stroke={on ? 'var(--sc-star-edge)' : 'none'}
+        strokeWidth={1}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function Stop({
+  stage,
+  n,
+  at,
+  layout,
+  size,
+  current = false,
+  small = false,
+  onOpen,
+  label,
+  sub,
+  aria,
+  here,
+}: {
+  stage: Stage;
+  n?: number;
+  at: [number, number];
+  layout: Layout;
+  size: 'wide' | 'tall';
+  current?: boolean;
+  small?: boolean;
+  onOpen: () => void;
+  label: string;
+  sub: string;
+  aria: string;
+  here: string;
+}) {
+  const { lang } = useLang();
+  const d = small ? (size === 'wide' ? 52 : 46) : size === 'wide' ? 66 : 58;
+  const r = d / 2 - 3;
+  const c = 2 * Math.PI * r;
+  const done = stage.p >= 1;
+  const long = stage.glyph.length > 4;
+  return (
+    // The circle sits on the road point; the label hangs below it.
+    <div
+      className="j-stop absolute flex flex-col items-center"
+      style={{ left: `${(at[0] / layout.w) * 100}%`, top: `${(at[1] / layout.h) * 100}%`, transform: `translate(-50%, -${d / 2}px)` }}
+    >
+      {current && (
+        <span className="j-lantern pointer-events-none absolute bottom-full left-1/2 mb-0.5" title={here}>
+          <LanternMark />
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={aria}
+        className={`j-node relative flex items-center justify-center rounded-full ${current ? 'is-current' : ''} ${done ? 'is-done' : ''}`}
+        style={{ width: d, height: d }}
+      >
+        <svg width={d} height={d} className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke="var(--sc-track)" strokeWidth={4} />
+          <circle
+            cx={d / 2}
+            cy={d / 2}
+            r={r}
+            fill="none"
+            stroke="var(--sc-accent)"
+            strokeWidth={4}
+            strokeLinecap="round"
+            strokeDasharray={`${c * Math.min(1, stage.p)} ${c}`}
+            className="transition-[stroke-dasharray] duration-700"
+          />
+        </svg>
+        <span lang="ar" dir="rtl" className="ar relative text-[color:var(--sc-ink-strong)]" style={{ fontSize: long ? (size === 'wide' ? '0.95rem' : '0.85rem') : small ? '1rem' : '1.45rem', lineHeight: 1, fontWeight: 700 }}>
+          {stage.glyph}
+        </span>
+        {n && (
+          <span className="j-num absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold">
+            {lang === 'bn' ? bnNum(n) : n}
+          </span>
+        )}
+      </button>
+      <span className={`j-label mt-1.5 flex flex-col items-center rounded-xl px-2 py-1 text-center ${lang === 'bn' ? 'bn' : ''}`}>
+        {!small && (
+          <span className="flex">
+            {[0, 1, 2].map((k) => (
+              <StarIcon key={k} on={k < stars(stage.p)} />
+            ))}
+          </span>
+        )}
+        <span className="whitespace-nowrap text-[13px] font-semibold leading-tight text-fg">{label}</span>
+        <span className="text-[11px] leading-tight tabular-nums text-fg-2">{sub}</span>
+      </span>
+    </div>
+  );
+}

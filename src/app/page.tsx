@@ -1,14 +1,6 @@
 import { JsonLd } from '@/components/JsonLd';
-import {
-  getAllRoots,
-  getAllScenarios,
-  getAllSurahs,
-  getAllWords,
-  getBasics,
-  getHidden,
-  getRoot,
-} from '@/lib/content';
-import quran500 from '../../content/quran-500.json';
+import { getAllRoots, getAllScenarios, getAllSurahs, getBasics, getHidden } from '@/lib/content';
+import { GRAMMAR_PARTS } from '@/lib/grammar';
 import { pageMetadata, siteConfig } from '@/lib/seo';
 import { HomeClient } from './HomeClient';
 
@@ -22,58 +14,26 @@ export const metadata = pageMetadata({
 export const revalidate = 300;
 
 export default async function Home() {
-  const [words, surahs, scenarios, roots, basics, hidden, ktb] = await Promise.all([
-    getAllWords(),
+  const [surahs, scenarios, roots, basics, hidden] = await Promise.all([
     getAllSurahs(),
     getAllScenarios(),
     getAllRoots(),
     getBasics(),
     getHidden(),
-    getRoot('k-t-b'),
   ]);
-  const hiddenEntries = hidden.categories.flatMap((c) => c.entries);
 
-  const stats = {
-    words: words.length,
-    surahs: surahs.length,
-    scenarios: scenarios.length,
-    roots: roots.length,
-    basicsCategories: basics.categories.length,
-    verses: surahs.reduce((n, s) => n + s.verses.length, 0),
-    hidden: hiddenEntries.length,
+  // The stops of the home page's journey, in the order a learner meets them.
+  const lists = {
+    basics: basics.categories.map((c) => c.slug),
+    grammar: GRAMMAR_PARTS.map((p) => p.slug),
+    scenarios: scenarios.map((s) => s.slug),
+    surahs: surahs.map((s) => s.slug),
   };
-
-  // The hero: Bangla words a reader already uses that came from Arabic.
-  const BRIDGE: [string, string][] = [
-    ['কিতাব', 'book'],
-    ['দুনিয়া', 'world'],
-    ['হিসাব', 'reckoning, account'],
-    ['খবর', 'news'],
-    ['সবর', 'patience'],
-    ['কলম', 'pen'],
-    ['হক', 'truth, right'],
-    ['হাজির', 'present'],
-  ];
-  const bridge = BRIDGE.flatMap(([bn, en]) => {
-    const e = hiddenEntries.find((x) => x.bangla.split(/[ ,/(]/)[0] === bn);
-    return e ? [{ bangla: bn, arabic: e.arabic, transliteration: e.transliteration, meaningBn: e.arabicMeaning, meaningEn: en }] : [];
-  });
-
-  // How much of the Quran's text the most common 100, 200 … 500 words cover.
-  const coverage = [100, 200, 300, 400, 500].map((n) => ({ n, pct: quran500.words[n - 1].cum }));
-  const family = (ktb?.family ?? []).slice(0, 6).map((f) => ({ arabic: f.arabic, meaning: f.meaning, note: f.note }));
-
-  const featuredSlugs = ['salam', 'shukran', 'uridu', 'kitab', 'bayt', 'ana'];
-  const featuredWords = featuredSlugs
-    .map((slug) => words.find((w) => w.slug === slug))
-    .filter(Boolean)
-    .map((w) => ({
-      slug: w!.slug,
-      arabic: w!.arabic,
-      transliteration: w!.transliteration,
-      english: w!.english,
-      bangla: w!.bangla,
-    }));
+  const counts = {
+    surahs: surahs.length,
+    roots: roots.length,
+    hidden: hidden.categories.reduce((n, c) => n + c.entries.length, 0),
+  };
 
   const courseLd = {
     '@context': 'https://schema.org',
@@ -97,7 +57,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={courseLd} />
-      <HomeClient stats={stats} featuredWords={featuredWords} bridge={bridge} coverage={coverage} family={family} />
+      <HomeClient lists={lists} counts={counts} />
     </>
   );
 }

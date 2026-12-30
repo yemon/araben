@@ -573,78 +573,210 @@ html[lang='bn'] .read-body {
 }
 
 /* ------------------------------------------------------------------
-   Home page (HomeClient)
+   Home page: the journey scene (components/home)
+   Each reading theme is a time of day: golden afternoon (sepia), dawn
+   (light gray), night (semi-dark). Kept soft: close tones, low contrast.
 ------------------------------------------------------------------ */
-/* The hero's word pair: the page's one moving thing. */
-@keyframes bridge-in {
-  from {
-    opacity: 0;
-    filter: blur(6px);
-    transform: translateY(6px);
-  }
+.journey {
+  --sc-sky1: #f2e4c7;
+  --sc-sky2: #efd9b3;
+  --sc-sun: #f7dfaa;
+  --sc-sun-glow: rgba(247, 214, 150, 0.55);
+  --sc-pattern: rgba(160, 110, 60, 0.1);
+  --sc-far: #e4c89d;
+  --sc-far2: #d6b685;
+  --sc-dune3: #e9cfa3;
+  --sc-dune2: #e3c393;
+  --sc-sand: #ead4ac;
+  --sc-ripple: #dfc496;
+  --sc-road: #f5e8cf;
+  --sc-road-edge: #d8bb8c;
+  --sc-ink: #8c6a45;
+  --sc-ink-strong: #5a3d22;
+  --sc-fill: #efdcb8;
+  --sc-awning: #e6c297;
+  --sc-carpet: #c99c74;
+  --sc-jar: #d6a77a;
+  --sc-jar2: #b98d63;
+  --sc-lamp: #f6dc9c;
+  --sc-accent: #a75b2a;
+  --sc-accent-soft: #f0d2a8;
+  --sc-palm: #9c9a68;
+  --sc-trunk: #a98563;
+  --sc-water: #cfd6bd;
+  --sc-water-hi: #e6ead6;
+  --sc-track: #e3cfab;
+  --sc-star: #e8b54a;
+  --sc-star-edge: #c9922c;
+  --sc-node: #fbf3e2;
+  --sc-label: rgba(251, 243, 226, 0.84);
+  --sc-shadow: rgba(90, 60, 30, 0.28);
+  --sc-stars: 0;
 }
-.home .bridge-word {
-  animation: bridge-in 0.45s ease-out;
+[data-theme='light-gray'] .journey {
+  --sc-sky1: #eef2f4;
+  --sc-sky2: #ece8df;
+  --sc-sun: #f6e6c8;
+  --sc-sun-glow: rgba(246, 226, 190, 0.6);
+  --sc-pattern: rgba(60, 90, 100, 0.08);
+  --sc-far: #dcdbd3;
+  --sc-far2: #cbc9bf;
+  --sc-dune3: #e6e0d2;
+  --sc-dune2: #ded6c5;
+  --sc-sand: #ebe5d8;
+  --sc-ripple: #ddd5c4;
+  --sc-road: #f7f4ee;
+  --sc-road-edge: #d3c9b5;
+  --sc-ink: #7b847f;
+  --sc-ink-strong: #34433f;
+  --sc-fill: #f0ebe1;
+  --sc-awning: #d9cdb3;
+  --sc-carpet: #b9ab90;
+  --sc-jar: #cdb89a;
+  --sc-jar2: #a99a80;
+  --sc-lamp: #f3e3b8;
+  --sc-accent: #13806b;
+  --sc-accent-soft: #cfe7df;
+  --sc-palm: #94a58d;
+  --sc-trunk: #a99a83;
+  --sc-water: #cfe2dc;
+  --sc-water-hi: #e7f1ee;
+  --sc-track: #dfd8ca;
+  --sc-star: #e2b04e;
+  --sc-star-edge: #c39232;
+  --sc-node: #fbfaf7;
+  --sc-label: rgba(251, 250, 247, 0.84);
+  --sc-shadow: rgba(40, 50, 50, 0.22);
 }
-/* The four steps, joined by a line: down the left on a phone, across on a desk. */
-.home .steps::before {
-  content: '';
-  position: absolute;
-  left: 17px;
-  top: 18px;
-  bottom: 18px;
-  width: 2px;
-  background: var(--border);
+[data-theme='semi-dark'] .journey {
+  --sc-sky1: #161b25;
+  --sc-sky2: #1e2430;
+  --sc-sun: #e8e1c9;
+  --sc-sun-glow: rgba(232, 225, 201, 0.16);
+  --sc-pattern: rgba(200, 210, 230, 0.05);
+  --sc-far: #2a313d;
+  --sc-far2: #6a5a36;
+  --sc-dune3: #252c37;
+  --sc-dune2: #2a323d;
+  --sc-sand: #2c3440;
+  --sc-ripple: #343d4a;
+  --sc-road: #39424f;
+  --sc-road-edge: #46505f;
+  --sc-ink: #8e99a6;
+  --sc-ink-strong: #e8ebef;
+  --sc-fill: #353e4b;
+  --sc-awning: #48505c;
+  --sc-carpet: #5a4a3a;
+  --sc-jar: #6b5a46;
+  --sc-jar2: #5a4b3b;
+  --sc-lamp: #eac873;
+  --sc-accent: #4fcfb3;
+  --sc-accent-soft: #2c4a45;
+  --sc-palm: #3e5850;
+  --sc-trunk: #4d4a44;
+  --sc-water: #283e46;
+  --sc-water-hi: #38545d;
+  --sc-track: #3a4350;
+  --sc-star: #e6bf58;
+  --sc-star-edge: #b48c2c;
+  --sc-node: #262c36;
+  --sc-label: rgba(38, 44, 54, 0.86);
+  --sc-shadow: rgba(0, 0, 0, 0.5);
+  --sc-stars: 0.75;
 }
-@media (min-width: 768px) {
-  .home .steps::before {
-    left: 18px;
-    right: 18px;
-    top: 17px;
-    bottom: auto;
-    width: auto;
-    height: 2px;
-  }
+.journey {
+  background: linear-gradient(180deg, var(--sc-sky1) 0, var(--sc-sky2) 34rem, var(--sc-sky2) 100%);
 }
-.home .step-n {
-  z-index: 1;
+/* The star pattern fades out before the land, so there is no seam. */
+.journey .j-pattern {
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
 }
-/* The Quran band: the page's colours turned over, in every theme. */
-.home .quran-band {
-  --band-line: color-mix(in oklab, var(--bg) 22%, var(--fg));
-  --band-accent: color-mix(in oklab, var(--accent) 55%, var(--bg));
-  background: var(--fg);
-  color: var(--bg);
+.journey .j-sun {
+  background: var(--sc-sun);
+  box-shadow: 0 0 60px 26px var(--sc-sun-glow);
 }
-.home .quran-band .band-muted {
-  color: color-mix(in oklab, var(--bg) 72%, var(--fg));
+/* At night the sun is a crescent moon. */
+[data-theme='semi-dark'] .journey .j-sun {
+  background: transparent;
+  box-shadow: inset -16px 10px 0 0 var(--sc-sun), 0 0 50px 6px var(--sc-sun-glow);
 }
-.home .quran-band .quran-ar {
-  font-family: var(--font-arabic);
-  font-weight: 700;
-  direction: rtl;
+.journey .j-night-stars {
+  opacity: var(--sc-stars);
+  background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 60%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 46% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 44%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 78% 70%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 36% 84%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 54% 74%, #fff 50%, transparent 51%);
 }
-.home .quran-band .band-btn {
-  background: var(--bg);
-  color: var(--fg);
+.journey .j-hud {
+  background: color-mix(in oklab, var(--sc-node) 72%, transparent);
+  border: 1px solid color-mix(in oklab, var(--sc-ink) 18%, transparent);
+  backdrop-filter: blur(6px);
 }
-.home .quran-band .band-btn:hover {
-  color: var(--accent);
+.journey .j-node {
+  background: var(--sc-node);
+  box-shadow: 0 8px 16px -8px var(--sc-shadow);
+  transition: transform 0.18s ease;
 }
-.home .quran-band a:focus-visible {
-  outline: 2px solid var(--band-accent);
+.journey .j-node:hover {
+  transform: translateY(-2px);
+}
+.journey .j-node:focus-visible {
+  outline: 3px solid var(--sc-accent);
   outline-offset: 3px;
 }
-/* The kids' corner keeps Alifly's own colours. */
-.home .kids-panel {
-  background: linear-gradient(140deg, #7546ef 0%, #a64ff0 55%, #ff7a59 120%);
-  box-shadow: 0 18px 40px -18px rgba(117, 70, 239, 0.6);
+.journey .j-node.is-done {
+  background: var(--sc-accent-soft);
 }
-.home .kids-panel:hover {
-  color: #fff;
+.journey .j-node.is-current::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--sc-accent);
+  animation: j-pulse 2.6s ease-out infinite;
+}
+.journey .j-num {
+  background: var(--sc-accent);
+  color: var(--sc-node);
+}
+.journey .j-label {
+  background: var(--sc-label);
+  backdrop-filter: blur(4px);
+}
+.journey .j-lantern {
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  animation: j-sway 3.2s ease-in-out infinite;
+}
+.journey .j-panel {
+  bottom: calc(var(--bnav) + 0.5rem);
+}
+@media (min-width: 768px) {
+  .journey .j-panel {
+    bottom: 2rem;
+  }
+}
+@keyframes j-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+@keyframes j-sway {
+  50% {
+    transform: translateX(-50%) rotate(4deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home .bridge-word {
+  .journey .j-node.is-current::after,
+  .journey .j-lantern {
     animation: none;
   }
 }
